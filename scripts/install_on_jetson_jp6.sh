@@ -1,4 +1,5 @@
-#!/bin/bash -e
+#!/bin/bash
+set -e
 
 # JetPack 6 (L4T r36.x, Ubuntu 22.04, Python 3.10). For JetPack 4.6 or JetPack 5
 # use install_on_jetson_jp4_jp5.sh. The two are separate scripts rather than one
@@ -54,11 +55,16 @@ sudo docker compose up -d --build
 
 sudo systemctl enable docker
 
+# printf plus plain `read`, not `read -e -i`: -e and -i are bash readline
+# extensions, so running this file with `sh` died at the prompt with
+# "read: Illegal option -e". Enter takes the same default of N it used to.
 while true; do
-  read -p "Would you like to configure this Jetson device so it can be addressed by 'obico.local' on your local network? [N/y/d]: " -e -i "N" ynd
-  case $ynd in
+  printf "Would you like to configure this Jetson device so it can be addressed by 'obico.local' on your local network? [N/y/d]: "
+  read -r ynd || ynd=N
+  case ${ynd:-N} in
     [Yy]* ) sudo $(dirname "$0")/avahi_setup_jetson.sh; break;;
     [Nn]* ) break;;
     [Dd]* ) echo "Read More Here: https://www.obico.io/docs/server-guides/configure/";;
+    * ) echo "Please answer y, n, or d.";;
   esac
 done

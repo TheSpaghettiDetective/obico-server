@@ -436,6 +436,41 @@ class TunnelGzipTestCase(TestCase):
 
 
 @override_settings(SITE_ID=1, TUNNEL_DOMAIN='tun.example', OCTOPRINT_TUNNEL_PORT_RANGE=None)
+class TunnelRequestSizeTestCase(TestCase):
+    """A request too large for one websocket message to the printer is refused, with what to do instead."""
+
+    def post(self, body_size):
+        import base64
+        from app.models import OctoPrintTunnel
+        from app.views import tunnelv2_views
+        user = User.objects.create(email='tunnel-size@example.com')
+        printer = Printer.objects.create(user=user, name='p', auth_token='tunnel-size-test-1',
+                                         agent_name='moonraker_obico', agent_version='2.2.3')
+        tunnel = OctoPrintTunnel.create(printer, app='Some App')
+        auth = base64.b64encode(f'{tunnel.basicauth_username}:{tunnel.plain_basicauth_password}'.encode()).decode()
+        reply = {'response': {'status': 201, 'headers': {'Content-Type': 'application/json'}, 'content': b'{}'}}
+        with patch.object(tunnelv2_views.channels, 'num_ws_connections', return_value=1), \
+                patch.object(tunnelv2_views.channels, 'send_msg_to_printer') as send, \
+                patch.object(tunnelv2_views.cache, 'octoprinttunnel_http_response_get', return_value=reply):
+            resp = Client(HTTP_HOST=f'{tunnel.subdomain_code}.tun.example').post(
+                '/server/files/upload', data=b'G1 X1\n' * (body_size // 6), content_type='application/octet-stream',
+                HTTP_AUTHORIZATION=f'Basic {auth}')
+        return resp, send
+
+    def test_a_request_over_1_mb_is_refused_and_not_sent_to_the_printer(self):
+        resp, send = self.post(1024 * 1024 + 6)
+        self.assertEqual(resp.status_code, 413)
+        self.assertIn(b'upload it in the Obico web app or mobile app', resp.content)
+        self.assertIn(b"doesn't use any of your tunnel data", resp.content)
+        send.assert_not_called()
+
+    def test_a_request_under_the_limit_is_sent_to_the_printer(self):
+        resp, send = self.post(1000 * 1000)
+        self.assertEqual(resp.status_code, 201)
+        send.assert_called_once()
+
+
+@override_settings(SITE_ID=1, TUNNEL_DOMAIN='tun.example', OCTOPRINT_TUNNEL_PORT_RANGE=None)
 class TunnelDomainTestCase(TestCase):
     """Tunnels on a domain of their own, which browsers treat as another site."""
 

@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.conf import settings
 import zlib
+import bson
 import sentry_sdk
 
 from lib.view_helpers import get_printer_or_404, get_template_path
@@ -105,6 +106,32 @@ NOT_CONNECTED_HTML = """
                     <li>Obico for OctoPrint: 1.8.4</li>
                     <li>Obico Klipper: 1.3.0</li>
                 </ul>
+            </h3>
+        </div>
+    </body>
+</html>
+"""
+
+# A tunnel request travels to the printer as one websocket message, and daphne sends no
+# message over its --websocket-max-message-size, 1 MiB by default since daphne 4.2.2.
+# A bigger request cannot reach the printer, and trying it crashed websocket servers.
+WEBSOCKET_MAX_MESSAGE_SIZE = 1024 * 1024
+
+TOO_LARGE_HTML = """
+<html>
+    <body>
+        <center>
+            <h1>Too Large for Remote Access</h1>
+        </center>
+        <div>
+            <hr>
+            <h3 style="color: red;">
+                This file is too large to upload through Obico remote access.
+                Files over 1 MB can't be sent to the printer this way.
+            </h3>
+            <h3>
+                If it's a G-code file, upload it in the Obico web app or mobile app
+                instead. Uploading it there doesn't use any of your tunnel data.
             </h3>
         </div>
     </body>
@@ -499,6 +526,12 @@ def _tunnel_http_req_and_wait_for_resp(octoprinttunnel, path, method, req_header
             'as_binary': True,
         }
     )
+    # The size of the message the printer's websocket consumer sends: send_msg_to_printer adds 'type'.
+    message_size = len(bson.dumps(dict(msg[1], type='printer.message')))
+    if message_size > WEBSOCKET_MAX_MESSAGE_SIZE:
+        logger.info(f'Refused a {message_size}-byte tunnel request {method} {path} for printer {octoprinttunnel.printer.id}')
+        return HttpResponse(TOO_LARGE_HTML, status=413)
+
     channels.send_msg_to_printer(*msg)
 
     data = cache.octoprinttunnel_http_response_get(ref)

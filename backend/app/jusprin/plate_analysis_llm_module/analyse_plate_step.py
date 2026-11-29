@@ -11,6 +11,18 @@ class PlateAnalysisResponseModel(BaseModel):
     model_analysis: str
     printing_strategy: str
 
+def _has_image_payload(image):
+    if not isinstance(image, str):
+        return False
+    stripped = image.strip()
+    if not stripped:
+        return False
+    if stripped.lower().startswith('data:'):
+        if ',' not in stripped:
+            return False
+        return bool(stripped.split(',', 1)[1].strip())
+    return True
+
 def analyse_plate_step(chat, openai_client):
     analyse_plate_prerequisites_not_met_message = is_analyse_plate_prerequisites_not_met(chat)
     if analyse_plate_prerequisites_not_met_message:
@@ -20,8 +32,15 @@ def analyse_plate_step(chat, openai_client):
                 "content": analyse_plate_prerequisites_not_met_message
             }
         }
+    images = [img for img in (chat.get('images') or []) if _has_image_payload(img)]
+    if not images:
+        return {
+            "message": {
+                "role": "assistant",
+                "content": _("The plate images arrived empty from the slicer. Please try again; if the problem persists, restart JusPrin with your project open.")
+            }
+        }
     instructor_client = instructor.from_openai(openai_client)
-    images = chat.get('images', None)
 
     language_rule = get_response_language_rule(chat)
 

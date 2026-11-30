@@ -9,7 +9,7 @@
 # neither. l4t-jetpack is the full SDK container and is the documented place to
 # compile against JetPack 6; its size does not reach the published image because
 # only /darknet is copied out of it.
-FROM nvcr.io/nvidia/l4t-jetpack:r36.4.0 as darknet_builder_jetson_jp6
+FROM nvcr.io/nvidia/l4t-jetpack:r36.4.0 AS darknet_builder_jetson_jp6
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt update && apt install -y ca-certificates build-essential gcc g++ cmake git
 WORKDIR /
@@ -18,17 +18,28 @@ RUN git clone https://github.com/AlexeyAB/darknet && cd darknet && git checkout 
 # darknet's Makefile links with -L/usr/local/cuda/lib64, which on aarch64 L4T
 # is not where the libraries are. Same workaround as the JetPack 4.6 base, and
 # for the same reason: the stubs directory is what lets the GPU build resolve
-# the driver symbols at link time.
-ENV LIBRARY_PATH="${LIBRARY_PATH}:/usr/local/cuda/targets/aarch64-linux/lib:/usr/local/cuda/targets/aarch64-linux/lib/stubs"
+# the driver symbols at link time. Written literally rather than appended to the
+# inherited value, which is undefined here and makes docker warn.
+ENV LIBRARY_PATH="/usr/local/cuda/targets/aarch64-linux/lib:/usr/local/cuda/targets/aarch64-linux/lib/stubs"
 # compile CPU version
 RUN cd darknet \
   && sed -i 's/LIBSO=0/LIBSO=1/' Makefile \
   && make -j 4 && mv libdarknet.so libdarknet_cpu.so
-# compile GPU version
+# compile GPU version.
+#
+# ARCH is overridden on the make command line rather than patched into the
+# Makefile. The Makefile's list starts at compute_35, which CUDA 12 dropped —
+# nvcc fails with "Unsupported gpu architecture 'compute_35'" before it builds
+# anything. It spans four continuation lines, so editing it with sed means
+# either rewriting a multi-line assignment or leaving orphaned ones; a
+# command-line variable wins over the Makefile's own assignment and says the
+# intent in one place. sm_72 is Xavier and sm_87 is Orin, which is every board
+# JetPack 6 runs on. The PTX halves let a future arch JIT from these.
 RUN cd darknet \
   && sed -i 's/GPU=0/GPU=1/' Makefile \
   && sed -i 's/lcudart/lcudart_static -ldl -lrt/' Makefile \
-  && make -j 4 && mv libdarknet.so libdarknet_gpu.so
+  && make -j 4 ARCH="-gencode arch=compute_72,code=[sm_72,compute_72] -gencode arch=compute_87,code=[sm_87,compute_87]" \
+  && mv libdarknet.so libdarknet_gpu.so
 
 # cuDNN stays off. The builder has the headers, but the runtime image below is
 # l4t-cuda, which carries no cuDNN at all, so a libdarknet_gpu.so linked against
@@ -44,7 +55,7 @@ RUN cd darknet \
 # board. The major version is the part that has to agree — a JetPack 5 board
 # (CUDA 11.4) or a JetPack 4.6 one (CUDA 10.2) cannot load it, which is why the
 # JetPack 4.6 base is a separate file rather than a tag on this one.
-FROM nvcr.io/nvidia/l4t-cuda:12.6.11-runtime as ml_api_base_jetson_jp6
+FROM nvcr.io/nvidia/l4t-cuda:12.6.11-runtime AS ml_api_base_jetson_jp6
 
 COPY --from=darknet_builder_jetson_jp6 /darknet /darknet
 

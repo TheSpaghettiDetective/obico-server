@@ -5,6 +5,12 @@ unlisted: true
 
 The APIs documented on this page are designed for Elegoo partners to detect bed readiness using Obico's AI-powered bed readiness detection system. This system uses advanced AI model to detect debris, tools, and wires on the print bed within a specified region of interest.
 
+A device may optionally upload a few photos of its empty print bed through [`POST /ent/partners/api/elegoo/bed_readiness_baseline/`](#post-entpartnersapielegoobed-readiness-baseline). Once the server has built a baseline from them, that device's detection requests are scored by a model set up for that device's own camera view and print bed. A device that has never uploaded baseline photos, or has deleted them, is served exactly as before. The detection request and response are the same in both cases.
+
+:::info
+The firmware should rely only on the endpoints, form parameters, status codes and the `score` field documented here. The `message` text is for people and may change. How the server builds and uses a baseline (how many photos it keeps, how long processing takes) is server-side behaviour and may also change without notice.
+:::
+
 
 ## Authentication {#authentication}
 
@@ -27,6 +33,8 @@ Use the [Elegoo-Obico Access Token API](./elegoo-obico-access-token.md) to manag
 - `https://elegoo-cn-app-stg.elegoo.com.cn`. Staging endpoint within China.
 
 ## POST `/ent/partners/api/elegoo/bed_readiness/` {#post-entpartnersapielegoobed-readiness}
+
+This request and its response are the same whether or not the device has a baseline. If the device has an active baseline, the photo is scored by the model set up for that device, inside the bed outline the server found in its baseline photos; `bed_polygon` is still required and tells the server where the bed roughly is, but it is no longer the exact region that is scored, and `sensitivity` is ignored. Otherwise the request is processed as it always has been.
 
 ### Request {#request}
 
@@ -146,6 +154,8 @@ For most use cases, sensitivity level 5 provides the best balance between accura
 ## POST `/ent/partners/api/elegoo/bed_readiness_ref/` {#post-entpartnersapielegoobed-readiness-ref}
 
 This endpoint establishes a reference image of the clean print bed. The server stores this reference and uses it in subsequent calls to [`/ent/partners/api/elegoo/bed_readiness/`](#post-entpartnersapielegoobed-readiness) to improve detection accuracy.
+
+A device that uploads baseline photos through [`POST /ent/partners/api/elegoo/bed_readiness_baseline/`](#post-entpartnersapielegoobed-readiness-baseline) does not need this endpoint. The two are independent: this endpoint and its reference image are unchanged, and only affect devices without a baseline.
 
 ### Request {#request-ref}
 
@@ -286,6 +296,128 @@ or
 
 **Note:** Expired access tokens will also return the "Invalid credentials" error message.
 
+## POST `/ent/partners/api/elegoo/bed_readiness_baseline/` {#post-entpartnersapielegoobed-readiness-baseline}
+
+Uploads one or more photos of the device's **empty** print bed. The server keeps the most recent photos for the device (currently the last 5, first in, first out) and builds the device's baseline from them in the background. Once the baseline is ready, subsequent calls to [`/ent/partners/api/elegoo/bed_readiness/`](#post-entpartnersapielegoobed-readiness) from this device are scored by a model set up for this device. Until then, and if a baseline cannot be built, detection continues to work as before.
+
+Take the baseline photos under the same conditions as the detection photos: the same camera position, the same bed height, the print head parked in the same place, and the same lighting. Photos taken at different times of day, or under different lighting, make a better baseline than photos taken within the same second, and can be added in later calls.
+
+### Request {#request-baseline}
+
+This POST request should be sent as `multipart/form-data` format.
+
+#### Form parameters {#form-parameters-baseline}
+
+- `serial_no`: The device serial number. Required for authentication.
+- `access_token`: The access token for the device. Required for authentication.
+- `bed_polygon`: JSON array of exactly 5 [x, y] coordinate pairs defining the bed region of interest, in the photo's pixel coordinates. Required. The server uses it to locate the print bed in the photos.
+- `img`: One or more photos of the empty print bed, in JPEG format, in the order they were taken. Required. Send several photos as repeated `img` parts in one request, or one photo per request; both are equivalent. We recommend 5 photos at first setup. All photos kept for a device must have the same width and height.
+
+### Response {#response-baseline}
+
+#### Status code: `200` {#status-code-baseline-200}
+
+The photos were received and stored. The response body is empty. Processing happens in the background; nothing waits on it, and no further call is needed.
+
+#### Status code: `400` {#status-code-baseline-400}
+
+API request was NOT processed successfully due to validation errors. No photo was stored.
+
+#### Body {#body-baseline-1}
+
+```
+{
+  "error": "Detailed error message"
+}
+```
+
+Examples of error messages:
+- `"Invalid JSON in bed_polygon parameter: {error details}"`
+- `"Invalid parameter: bed_polygon must be a list of exactly 5 points"`
+- `"Image could not be decoded as JPEG"`
+- `"Image size differs from the photos already stored for this device"`
+
+#### Status code: `401` {#status-code-baseline-401}
+
+Authentication failed. This can occur when:
+- Missing `serial_no` or `access_token`
+- Invalid credentials or expired access token
+
+#### Body {#body-baseline-2}
+
+```
+{
+  "error": "serial_no and access_token are required"
+}
+```
+
+or
+
+```
+{
+  "error": "Invalid credentials"
+}
+```
+
+#### Status code: `422` {#status-code-baseline-422}
+
+API request was NOT processed successfully due to missing required parameters.
+
+#### Body {#body-baseline-3}
+
+```
+{
+  "error": "Error message"
+}
+```
+
+Examples of error messages:
+- `"Missing 'img' file parameter"`
+- `"Missing 'bed_polygon' parameter"`
+
+## DELETE `/ent/partners/api/elegoo/bed_readiness_baseline/` {#delete-entpartnersapielegoobed-readiness-baseline}
+
+Deletes the stored baseline photos and the baseline for the device. After this call, subsequent calls to [`/ent/partners/api/elegoo/bed_readiness/`](#post-entpartnersapielegoobed-readiness) are processed as they were before the device had a baseline, until new photos are uploaded via [`POST /ent/partners/api/elegoo/bed_readiness_baseline/`](#post-entpartnersapielegoobed-readiness-baseline).
+
+Call this before uploading new photos whenever the old ones no longer match the camera view, for example after a factory reset or after the camera has been serviced or replaced. To refresh the baseline without such a change, simply upload new photos; the old baseline stays in use until the new one is ready.
+
+### Request {#request-delete-baseline}
+
+This DELETE request should be sent as `multipart/form-data` format.
+
+#### Form parameters {#form-parameters-delete-baseline}
+
+- `serial_no`: The device serial number. Required for authentication.
+- `access_token`: The access token for the device. Required for authentication.
+
+### Response {#response-delete-baseline}
+
+#### Status code: `200` {#status-code-delete-baseline-200}
+
+The baseline photos and baseline were deleted. The response body is empty.
+
+#### Status code: `401` {#status-code-delete-baseline-401}
+
+Authentication failed. This can occur when:
+- Missing `serial_no` or `access_token`
+- Invalid credentials or expired access token
+
+#### Body {#body-delete-baseline-1}
+
+```
+{
+  "error": "serial_no and access_token are required"
+}
+```
+
+or
+
+```
+{
+  "error": "Invalid credentials"
+}
+```
+
 ## Usage Example {#usage-example}
 
 ```bash
@@ -295,6 +427,20 @@ curl -X POST https://elegoo-app.obico.io/ent/partners/api/elegoo/bed_readiness/ 
   -F "img=@/path/to/bed_snapshot.jpg" \
   -F "bed_polygon=[[100,100],[400,100],[400,300],[100,300]]" \
   -F "sensitivity=5"
+```
+
+Uploading five baseline photos of the empty bed in one request:
+
+```bash
+curl -X POST https://elegoo-app.obico.io/ent/partners/api/elegoo/bed_readiness_baseline/ \
+  -F "serial_no=ELEGOO_DEVICE_001" \
+  -F "access_token=your_access_token_here" \
+  -F "bed_polygon=[[100,100],[400,100],[400,300],[100,300]]" \
+  -F "img=@/path/to/empty_bed_1.jpg" \
+  -F "img=@/path/to/empty_bed_2.jpg" \
+  -F "img=@/path/to/empty_bed_3.jpg" \
+  -F "img=@/path/to/empty_bed_4.jpg" \
+  -F "img=@/path/to/empty_bed_5.jpg"
 ```
 
 ### Bed Polygon Format

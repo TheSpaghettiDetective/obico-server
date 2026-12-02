@@ -33,12 +33,14 @@ RUN cd darknet \
 # anything. It spans four continuation lines, so editing it with sed means
 # either rewriting a multi-line assignment or leaving orphaned ones; a
 # command-line variable wins over the Makefile's own assignment and says the
-# intent in one place. sm_72 is Xavier and sm_87 is Orin, which is every board
-# JetPack 6 runs on. The PTX halves let a future arch JIT from these.
+# intent in one place. JetPack 6 runs on the Orin family only: NVIDIA does not
+# support Xavier on r36, and Xavier's newest BSP is JetPack 5 (r35), which the
+# Dockerfile.base_arm64 base serves, so sm_87 is the one arch this image can
+# ever run on. Its compute_87 half also embeds PTX, so a future arch can JIT.
 RUN cd darknet \
   && sed -i 's/GPU=0/GPU=1/' Makefile \
   && sed -i 's/lcudart/lcudart_static -ldl -lrt/' Makefile \
-  && make -j 4 ARCH="-gencode arch=compute_72,code=[sm_72,compute_72] -gencode arch=compute_87,code=[sm_87,compute_87]" \
+  && make -j 4 ARCH="-gencode arch=compute_87,code=[sm_87,compute_87]" \
   && mv libdarknet.so libdarknet_gpu.so
 
 # cuDNN stays off. The builder has the headers, but the runtime image below is

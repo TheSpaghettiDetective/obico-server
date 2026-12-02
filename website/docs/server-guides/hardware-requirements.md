@@ -16,12 +16,9 @@ Raspberry Pi (any model) | ❌
 Latte Panda | ❌
 Jetson Nano 2gb | ❌
 Jetson Nano 4gb | ✅
-Jetson Orin Nano 4gb | ✅
 Jetson Orin Nano 8gb | ✅
-Jetson Orin NX | ✅
-Jetson AGX Orin | ✅
-Jetson Xavier NX | ✅
-Jetson AGX Xavier | ✅
+
+The Orin Nano 8GB running JetPack 6.2 is the combination the current Jetson installers have been tested on. Other Orin models and the Xavier boards are not vouched for here.
 
 ## PC's (and laptops) {#pcs-and-laptops}
 

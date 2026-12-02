@@ -12,11 +12,15 @@ The Obico Server needs enough memory to run the program and the AI model at the 
 
 Which JetPack release your board runs is decided by the board, not by you. It decides which `ml_api` base your server can run, and so which installer to use:
 
-Board | JetPack release | Installer
-:---|:---|:---
-Jetson Orin Nano, Orin NX, AGX Orin | JetPack 6 | `install_on_jetson_jp6.sh`
-Jetson AGX Xavier, Xavier NX, Orin | JetPack 5 | `install_on_jetson_jp4_jp5.sh`
-Jetson Nano (original) | JetPack 4.6 | `install_on_jetson_jp4_jp5.sh`
+Board | JetPack release | Installer | Tested
+:---|:---|:---|:---
+Jetson Orin Nano 8GB | JetPack 6 | `install_on_jetson_jp6.sh` | Yes — JetPack 6.2 (L4T r36.4.7)
+Jetson Orin Nano 4GB, Orin NX, AGX Orin | JetPack 6 | `install_on_jetson_jp6.sh` | Not yet
+Orin boards | JetPack 5 | `install_on_jetson_jp4_jp5.sh` | Not yet
+Jetson AGX Xavier, Xavier NX | JetPack 5 — their newest, since NVIDIA does not support Xavier on JetPack 6 | `install_on_jetson_jp4_jp5.sh` | Not yet
+Jetson Nano (original) | JetPack 4.6 | `install_on_jetson_jp4_jp5.sh` | Not re-tested by this change
+
+Only the first row has been run end to end with these installers. The other rows follow NVIDIA's board support list, not our testing; they are here so you can pick the right installer, not as a promise that the board works.
 
 An installer's name lists the releases it works on. JetPack 4.6 and JetPack 5 share one `ml_api` base — the L4T r32 rootfs that every Jetson install has used so far — while a board on r36 needs its own. [Why there are two installers](#why-there-are-two-installers) explains why that is.
 

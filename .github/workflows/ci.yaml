@@ -566,6 +566,13 @@ jobs:
     name: bases (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    # Best-effort, like the best-effort legs in build-images.yaml: these builds
+    # pull third-party artifacts (nvcr.io, Docker Hub, PyPI, a GitHub release
+    # asset) that rot without anyone touching this repository, and a red leg
+    # here would turn every open pull request red for a reason that has
+    # nothing to do with the change under review. The push-to-master and
+    # weekly runs still surface the rot where it matters.
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -743,22 +750,24 @@ jobs:
           TAG: obico-ml-api-${{ matrix.name }}:verify
         run: docker run --rm "${TAG}" test -e /usr/lib/aarch64-linux-gnu/libdrm_tegra.so.0
 
-      # The same question for the JetPack 6 base, which cannot answer it the
-      # same way: libdrm_tegra is a JetPack 4.6 path, and on r36 the Tegra user
-      # space is mounted from the host at run time rather than baked into the
-      # image. What has to hold instead is that this is an L4T rootfs and that
-      # its CUDA is the 12.x the board's driver expects. A stock arm64 Ubuntu
-      # base fails both, and a JetPack 4.6 base fails the second — which is the
-      # substitution this leg exists to catch.
-      - name: Assert the base is L4T and carries CUDA 12
+      # The same question for the JetPack 6 base, asked only about what is
+      # inside the image. /etc/nv_tegra_release cannot answer it: the NVIDIA
+      # runtime mounts that file from the host on a board, so it is absent in
+      # this image on a runner yet present in any image on a Jetson. What does
+      # hold in the image is CUDA 12.6 under /usr/local/cuda plus the GPU
+      # darknet this file compiles. A stock arm64 Ubuntu base has neither and
+      # the JetPack 4.6 base carries CUDA 10.2, so both wrong substitutions —
+      # which is what this leg exists to catch — fail here.
+      - name: Assert the base carries CUDA 12 and the GPU darknet
         if: matrix.name == 'jetson-jp6'
         env:
           TAG: obico-ml-api-${{ matrix.name }}:verify
         run: |
           set -euo pipefail
-          docker run --rm "${TAG}" test -e /etc/nv_tegra_release
           docker run --rm "${TAG}" sh -c \
-            'ldconfig -p | grep -q "libcudart\.so\.12" || test -e /usr/local/cuda/targets/aarch64-linux/lib/libcudart.so.12'
+            'test -d /usr/local/cuda-12.6 \
+             && test -e /usr/local/cuda/targets/aarch64-linux/lib/libcudart.so.12 \
+             && test -e /darknet/libdarknet_gpu.so'
 
       # The mirror of the RKNN pair, for the two formats this base cannot
       # read either. Asserted on both sides: the rk3588 leg proves they are

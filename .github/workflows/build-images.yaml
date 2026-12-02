@@ -537,14 +537,21 @@ jobs:
             # Spelled out rather than left to the || false default: the two legs
             # differ in exactly this, and it should be readable as a pair.
             best_effort: false
+            suffix: ""
           - name: ml-api-jetson
             platform: linux/arm64
             runner: ubuntu-24.04-arm
             best_effort: true
+            suffix: ""
           - name: ml-api-jetson-jp6
             platform: linux/arm64
             runner: ubuntu-24.04-arm
             best_effort: true
+            # The suffix is what makes this leg build on the JetPack 6 base:
+            # ml_api/Dockerfile appends it to the base tag in its FROM, so only
+            # -jp6 resolves to ml_api_base:1.4-jp6 instead of the JetPack 4.6
+            # arm64 half of the 1.4 manifest.
+            suffix: "-jp6"
             # GHCR creates a new package private. The first successful build
             # here publishes one nobody can pull, and the error a user gets
             # reads as authentication rather than as visibility — so the
@@ -626,6 +633,10 @@ jobs:
         with:
           context: ml_api
           file: ml_api/Dockerfile
+          # Selects the base the FROM resolves to; "" is the multi-arch 1.4
+          # manifest, -jp6 the JetPack 6 base. See the matrix.
+          build-args: |
+            IMAGE_TAG_SUFFIX=${{ matrix.suffix }}
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ needs.version.outputs.ns }}/obico-${{ matrix.name }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
@@ -672,20 +683,22 @@ jobs:
           REF: ${{ needs.version.outputs.ns }}/obico-${{ matrix.name }}@${{ steps.build.outputs.digest }}
         run: docker run --rm "${REF}" test -e /usr/lib/aarch64-linux-gnu/libdrm_tegra.so.0
 
-      # The JetPack 6 image answers the same question differently, for the
-      # reason given in ci.yaml: libdrm_tegra is a JetPack 4.6 path and r36
-      # mounts the Tegra user space from the host. L4T rootfs plus CUDA 12 is
-      # what distinguishes it from a stock arm64 base and from the JetPack 4.6
-      # image above.
-      - name: Assert the image is built on L4T with CUDA 12
+      # The JetPack 6 image answers the same question about what is inside the
+      # image, for the reason given in ci.yaml: /etc/nv_tegra_release is mounted
+      # from the host by the NVIDIA runtime on a board, so it says nothing about
+      # the image and is absent on a runner. CUDA 12.6 under /usr/local/cuda plus
+      # the compiled GPU darknet is what distinguishes it from a stock arm64
+      # base and from the JetPack 4.6 image above.
+      - name: Assert the image carries CUDA 12 and the GPU darknet
         if: matrix.name == 'ml-api-jetson-jp6'
         env:
           REF: ${{ needs.version.outputs.ns }}/obico-${{ matrix.name }}@${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
-          docker run --rm "${REF}" test -e /etc/nv_tegra_release
           docker run --rm "${REF}" sh -c \
-            'ldconfig -p | grep -q "libcudart\.so\.12" || test -e /usr/local/cuda/targets/aarch64-linux/lib/libcudart.so.12'
+            'test -d /usr/local/cuda-12.6 \
+             && test -e /usr/local/cuda/targets/aarch64-linux/lib/libcudart.so.12 \
+             && test -e /darknet/libdarknet_gpu.so'
 
       # Every leg: no base here carries the Rockchip runtime, and the Jetson
       # images are the ones nothing ever starts, so they have the least

@@ -566,13 +566,12 @@ jobs:
     name: bases (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
-    # Best-effort, like the best-effort legs in build-images.yaml: these builds
-    # pull third-party artifacts (nvcr.io, Docker Hub, PyPI, a GitHub release
-    # asset) that rot without anyone touching this repository, and a red leg
-    # here would turn every open pull request red for a reason that has
-    # nothing to do with the change under review. The push-to-master and
-    # weekly runs still surface the rot where it matters.
-    continue-on-error: true
+    # Only the legs that name themselves best-effort are non-blocking, the
+    # way build-images.yaml does it: the JetPack 6 base is new and is not on
+    # Docker Hub yet, so that leg fails for a reason that has nothing to do
+    # with the change under review. Every other base keeps blocking PRs, as
+    # the comment above this job says is deliberate.
+    continue-on-error: ${{ matrix.best_effort || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -604,6 +603,11 @@ jobs:
             suffix: -jp6
             rknn: absent
             runner: ubuntu-24.04-arm
+            # New base, not published on Docker Hub yet (ml_api/Dockerfile's
+            # FROM pulls thespaghettidetective/ml_api_base:1.4-jp6), so this
+            # leg is best-effort until the base is pushed — see the job's
+            # continue-on-error above.
+            best_effort: true
           # The amd64 half, behind the published CUDA image. Nobody rebuilds
           # it between releases, so a break in it surfaces only when someone
           # cuts a new base by hand — which is why it is compiled here.

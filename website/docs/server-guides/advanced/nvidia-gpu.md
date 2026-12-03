@@ -47,7 +47,7 @@ services:
 ```
 
 :::tip
-On a Jetson you do not have to write this by hand. `scripts/install_on_jetson_jp4_jp5.sh` and `scripts/install_on_jetson_jp6.sh` write it for you, along with the `ml_api` build argument that selects the base image your JetPack release can run. See [the Jetson guide](../platform-specific/jetson_guide.md).
+On a Jetson you do not have to write this by hand. `scripts/install_on_jetson_jp4.sh` and `scripts/install_on_jetson_jp6.sh` write it for you, along with the `ml_api` build argument that selects the base image your JetPack release can run. See [the Jetson guide](../platform-specific/jetson_guide.md).
 :::
 
 :::caution

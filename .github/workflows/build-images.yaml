@@ -552,6 +552,10 @@ jobs:
             # -jp6 resolves to ml_api_base:1.4-jp6 instead of the JetPack 4.6
             # arm64 half of the 1.4 manifest.
             suffix: "-jp6"
+            # This leg also needs thespaghettidetective/ml_api_base:1.4-jp6 to
+            # exist on Docker Hub, which ml_api/scripts/build_base_images.sh
+            # publishes on the maintainer's side. Until then the leg fails;
+            # best_effort keeps that red from blocking anything.
             # GHCR creates a new package private. The first successful build
             # here publishes one nobody can pull, and the error a user gets
             # reads as authentication rather than as visibility — so the

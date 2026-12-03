@@ -1,12 +1,22 @@
 #!/bin/bash
 set -e
 
-# For a board on JetPack 4.6 or JetPack 5. For JetPack 6 use
-# install_on_jetson_jp6.sh.
+# For a board on JetPack 4.6 (L4T r32) only. For JetPack 6 use
+# install_on_jetson_jp6.sh. JetPack 5 (r35) is not supported yet.
 #
-# The name lists the releases it works on, and they share one base: it builds
-# ml_api on the default arm64 base, an L4T r32 (JetPack 4.6) rootfs, which runs
-# on boards on r32 and on r35 alike. The Jetson guide explains why.
+# It builds ml_api on the default arm64 base, an L4T r32 (JetPack 4.6) rootfs.
+# From JetPack 5 on, the NVIDIA runtime no longer mounts CUDA from the host
+# into containers, and that base relies on the mount — on a JetPack 5 board
+# the GPU darknet would silently fall back to CPU while ml_api still reports
+# healthy. Refuse instead of installing something that half-works.
+if [ -r /etc/nv_tegra_release ]; then
+  l4t_major=$(sed -n 's/^# R\([0-9][0-9]*\).*/\1/p' /etc/nv_tegra_release)
+  case "${l4t_major:-32}" in
+    32) ;;
+    36) echo "This board runs JetPack 6 (L4T r36) - run scripts/install_on_jetson_jp6.sh instead." >&2; exit 1 ;;
+    *)  echo "This board runs L4T r${l4t_major} (JetPack 5), which is not supported yet - the JetPack 4.6 base cannot run on it." >&2; exit 1 ;;
+  esac
+fi
 
 sudo apt update && sudo apt install -y libhdf5-dev libssl-dev python3-pip
 sudo systemctl restart docker

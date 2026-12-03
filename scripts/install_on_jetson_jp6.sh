@@ -1,11 +1,12 @@
 #!/bin/bash
 set -e
 
-# JetPack 6 (L4T r36.x, Ubuntu 22.04, Python 3.10). For JetPack 4.6 or JetPack 5
-# use install_on_jetson_jp4_jp5.sh. The two are separate scripts rather than one
-# with a release check because they disagree on two things that cannot be
-# detected reliably from inside a container build: how Compose is installed,
-# and which ml_api base image the board can run.
+# JetPack 6 (L4T r36.x, Ubuntu 22.04, Python 3.10). For JetPack 4.6 use
+# install_on_jetson_jp4.sh (JetPack 5 is not supported yet). The two are
+# separate scripts rather than one with a release check because they disagree
+# on two things that cannot be detected reliably from inside a container
+# build: how Compose is installed, and which ml_api base image the board can
+# run.
 
 sudo apt update && sudo apt install -y libhdf5-dev libssl-dev python3-pip
 sudo systemctl restart docker

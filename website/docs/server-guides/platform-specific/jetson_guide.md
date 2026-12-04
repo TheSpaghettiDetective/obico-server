@@ -61,6 +61,8 @@ cd obico-server
 ./scripts/install_on_jetson_jp6.sh    # JetPack 6
 # or
 ./scripts/install_on_jetson_jp4.sh      # JetPack 4.6 (JetPack 5 is not supported yet)
+# or
+./scripts/install_on_jetson.sh         # either of the above, picked from your board's release
 ```
 
 3. Go grab a coffee. Step 2 will take 15-30 minutes, and longer on JetPack 6 the first time, when the base image has to be built.

@@ -335,6 +335,11 @@ msgstr "记住我"
 msgid "Sign In"
 msgstr "注册"
 
+#: app/templates/account/login.html:87
+#: app/templates/mobile/account/login.html:86
+msgid "Sign in with a passkey"
+msgstr "使用通行密钥登录"
+
 #: app/templates/account/login.html:103
 #: app/templates/mobile/account/login.html:103
 msgid "Having trouble?"

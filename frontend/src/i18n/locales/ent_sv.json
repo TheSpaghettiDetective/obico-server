@@ -114,7 +114,7 @@
   "Wrong password.": "Fel lösenord.",
   "Add a passkey": "Lägg till en lösennyckel",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Lösennyckeln har lagts till. Välj ”Logga in med en nyckel” på inloggningssidan nästa gång.",
-  "Verify your email address before adding a passkey.": "Verifiera din e-postadress innan du lägger till en lösennyckel.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Alla dina e-postadresser måste vara verifierade innan du kan lägga till en lösennyckel.",
   "Manage email addresses": "Hantera e-postadresser",
   "This device or password manager already has a passkey for your account.": "Den här enheten eller lösenordshanteraren har redan en lösennyckel för ditt konto.",
   "Renew your subscription plan": "Förnya din prenumerationsplan",

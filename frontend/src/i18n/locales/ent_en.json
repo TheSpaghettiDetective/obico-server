@@ -114,7 +114,7 @@
   "Wrong password.": "Wrong password.",
   "Add a passkey": "Add a passkey",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.",
-  "Verify your email address before adding a passkey.": "Verify your email address before adding a passkey.",
+  "All of your email addresses need to be verified before you can add a passkey.": "All of your email addresses need to be verified before you can add a passkey.",
   "Manage email addresses": "Manage email addresses",
   "This device or password manager already has a passkey for your account.": "This device or password manager already has a passkey for your account.",
   "Renew your subscription plan": "Renew your subscription plan",

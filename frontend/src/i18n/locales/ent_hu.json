@@ -114,7 +114,7 @@
   "Wrong password.": "Hibás jelszó.",
   "Add a passkey": "Passkey hozzáadása",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Passkey hozzáadva. Legközelebb válaszd a „Belépés passkey-jel” lehetőséget a bejelentkezési oldalon.",
-  "Verify your email address before adding a passkey.": "Passkey hozzáadása előtt erősítsd meg az e-mail-címed.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Passkey hozzáadása előtt az összes e-mail-címedet meg kell erősíteni.",
   "Manage email addresses": "E-mail címek kezelése",
   "This device or password manager already has a passkey for your account.": "Ezen az eszközön vagy jelszókezelőben már van passkey a fiókodhoz.",
   "Renew your subscription plan": "Újítsa meg előfizetési csomagját",

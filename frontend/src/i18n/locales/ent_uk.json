@@ -114,7 +114,7 @@
   "Wrong password.": "Неправильний пароль.",
   "Add a passkey": "Додати пароль-ключ",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Пароль-ключ додано. Наступного разу виберіть «Увійти за допомогою пароль-ключа» на сторінці входу.",
-  "Verify your email address before adding a passkey.": "Підтвердьте адресу електронної пошти, перш ніж додавати пароль-ключ.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Перш ніж додавати пароль-ключ, потрібно підтвердити всі ваші адреси електронної пошти.",
   "Manage email addresses": "Керування адресами електронної пошти",
   "This device or password manager already has a passkey for your account.": "На цьому пристрої або в цьому менеджері паролів уже є пароль-ключ для вашого облікового запису.",
   "Renew your subscription plan": "Поновіть свій план підписки",

@@ -114,7 +114,7 @@
   "Wrong password.": "Nesprávné heslo.",
   "Add a passkey": "Přidat přístupový klíč",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Přístupový klíč byl přidán. Příště zvolte na přihlašovací stránce „Přihlaste se pomocí přístupového klíče“.",
-  "Verify your email address before adding a passkey.": "Před přidáním přístupového klíče ověřte svou e-mailovou adresu.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Před přidáním přístupového klíče musí být ověřeny všechny vaše e-mailové adresy.",
   "Manage email addresses": "Spravovat e-mailové adresy",
   "This device or password manager already has a passkey for your account.": "Toto zařízení nebo správce hesel už má přístupový klíč k vašemu účtu.",
   "Renew your subscription plan": "Obnovte si předplatné",

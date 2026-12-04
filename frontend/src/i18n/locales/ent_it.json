@@ -114,7 +114,7 @@
   "Wrong password.": "Password errata.",
   "Add a passkey": "Aggiungi una passkey",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Passkey aggiunta. La prossima volta scegli «Accedi con una passkey» nella pagina di accesso.",
-  "Verify your email address before adding a passkey.": "Verifica il tuo indirizzo email prima di aggiungere una passkey.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Tutti i tuoi indirizzi email devono essere verificati prima di poter aggiungere una passkey.",
   "Manage email addresses": "Gestisci gli indirizzi email",
   "This device or password manager already has a passkey for your account.": "Questo dispositivo o gestore di password ha già una passkey per il tuo account.",
   "Renew your subscription plan": "Rinnova il tuo abbonamento",

@@ -114,7 +114,7 @@
   "Wrong password.": "Yanlış parola.",
   "Add a passkey": "Geçiş anahtarı ekle",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Geçiş anahtarı eklendi. Bir dahaki sefere giriş sayfasında “Geçiş anahtarı ile giriş yap” seçeneğini seçin.",
-  "Verify your email address before adding a passkey.": "Geçiş anahtarı eklemeden önce e-posta adresinizi doğrulayın.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Geçiş anahtarı ekleyebilmeniz için tüm e-posta adreslerinizin doğrulanmış olması gerekir.",
   "Manage email addresses": "E-posta adreslerini yönet",
   "This device or password manager already has a passkey for your account.": "Bu cihazda veya parola yöneticisinde hesabınız için zaten bir geçiş anahtarı var.",
   "Renew your subscription plan": "Abonelik planınızı yenileyin",

@@ -114,7 +114,7 @@
   "Wrong password.": "密碼錯誤。",
   "Add a passkey": "新增通行密鑰",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "已新增通行密鑰。下次請在登入頁面選擇「使用通行密鑰登入」。",
-  "Verify your email address before adding a passkey.": "新增通行密鑰前，請先驗證你的電子郵件地址。",
+  "All of your email addresses need to be verified before you can add a passkey.": "新增通行密鑰前，你的所有電子郵件地址都需要先通過驗證。",
   "Manage email addresses": "管理電子邮箱地址",
   "This device or password manager already has a passkey for your account.": "此裝置或密碼管理工具中已有你帳戶的通行密鑰。",
   "Renew your subscription plan": "續訂您的訂閱計劃",

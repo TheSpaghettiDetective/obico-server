@@ -114,7 +114,7 @@
   "Wrong password.": "パスワードが違います。",
   "Add a passkey": "パスキーを追加",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "パスキーを追加しました。次回はログインページで「パスキーでログイン」を選んでください。",
-  "Verify your email address before adding a passkey.": "パスキーを追加する前に、メールアドレスを確認してください。",
+  "All of your email addresses need to be verified before you can add a passkey.": "パスキーを追加するには、すべてのメールアドレスの確認が必要です。",
   "Manage email addresses": "メールアドレスを管理する",
   "This device or password manager already has a passkey for your account.": "このデバイスまたはパスワードマネージャーには、すでにあなたのアカウントのパスキーがあります。",
   "Renew your subscription plan": "サブスクリプションプランを更新する",

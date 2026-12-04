@@ -114,7 +114,7 @@
   "Wrong password.": "Contrasenya incorrecta.",
   "Add a passkey": "Afegeix una clau d'accés",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Clau d'accés afegida. La propera vegada, tria «Inicia sessió amb un clau d'accés» a la pàgina d'inici de sessió.",
-  "Verify your email address before adding a passkey.": "Verifica la teva adreça electrònica abans d'afegir una clau d'accés.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Cal verificar totes les teves adreces electròniques abans de poder afegir una clau d'accés.",
   "Manage email addresses": "Gestiona les adreces de correu electrònic",
   "This device or password manager already has a passkey for your account.": "Aquest dispositiu o gestor de contrasenyes ja té una clau d'accés per al teu compte.",
   "Renew your subscription plan": "Renova el teu pla de subscripció",

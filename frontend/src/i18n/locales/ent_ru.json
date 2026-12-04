@@ -114,7 +114,7 @@
   "Wrong password.": "Неверный пароль.",
   "Add a passkey": "Добавить ключ доступа",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Ключ доступа добавлен. В следующий раз выберите «Войти с ключом доступа» на странице входа.",
-  "Verify your email address before adding a passkey.": "Подтвердите адрес электронной почты, прежде чем добавлять ключ доступа.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Прежде чем добавлять ключ доступа, нужно подтвердить все ваши адреса электронной почты.",
   "Manage email addresses": "Управление адресами электронной почты",
   "This device or password manager already has a passkey for your account.": "На этом устройстве или в этом менеджере паролей уже есть ключ доступа к вашему аккаунту.",
   "Renew your subscription plan": "Продлите подписку",

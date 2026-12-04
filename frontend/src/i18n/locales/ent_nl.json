@@ -114,7 +114,7 @@
   "Wrong password.": "Onjuist wachtwoord.",
   "Add a passkey": "Passkey toevoegen",
   "Passkey added. Next time, choose \"Sign in with a passkey\" on the sign-in page.": "Passkey toegevoegd. Kies de volgende keer op de aanmeldpagina ‘Meld je aan met een passkey’.",
-  "Verify your email address before adding a passkey.": "Bevestig je e-mailadres voordat je een passkey toevoegt.",
+  "All of your email addresses need to be verified before you can add a passkey.": "Al je e-mailadressen moeten bevestigd zijn voordat je een passkey kunt toevoegen.",
   "Manage email addresses": "E-mailadressen beheren",
   "This device or password manager already has a passkey for your account.": "Dit apparaat of deze wachtwoordbeheerder heeft al een passkey voor je account.",
   "Renew your subscription plan": "Vernieuw uw abonnement",

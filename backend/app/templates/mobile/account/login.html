@@ -80,6 +80,12 @@
           <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
           {% endif %}
           <button type="submit" class="btn btn-primary btn-block">{% trans "Sign In" %}</button>
+          {% if PASSKEY_LOGIN_ENABLED and page_context.app_supports_passkeys %}
+          {# Submits the passkey form added in page_js below; allauth's script asks for the passkey first. #}
+          <button type="submit" form="mfa_login" id="passkey_login" class="btn btn-outline-primary btn-block mt-2">
+            <i class="fas fa-key mr-2"></i>{% trans "Sign in with a passkey" %}
+          </button>
+          {% endif %}
 
           <!-- Modal -->
           <div class="modal fade" id="loginHelpMessage" tabindex="-1" role="dialog" aria-labelledby="loginHelpMessageTitle" aria-hidden="true">
@@ -144,6 +150,15 @@
 
 {% block page_js %}
 {{ block.super }}
+{% if PASSKEY_LOGIN_ENABLED and page_context.app_supports_passkeys %}
+{# allauth's mfa/webauthn/snippets/login_script.html, sent to the app's own passkey sign-in, which ends back in the app. #}
+{% include "mfa/webauthn/snippets/scripts.html" %}
+<form id="mfa_login" action="{% url 'mobile_auth_passkey' %}" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="credential" id="mfa_credential">
+</form>
+<script data-allauth-onload="allauth.webauthn.forms.loginForm" type="application/json">{"ids": {"login": "passkey_login", "credential": "mfa_credential"}}</script>
+{% endif %}
 <script>
 function togglePasswordVisibility(e) {
   e.preventDefault();

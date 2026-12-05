@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.urls import path, re_path, include
 from django.views.generic.base import RedirectView
 
@@ -61,11 +62,15 @@ urlpatterns = [
     path('mobile/auth/login/', mobile_views.MobileLoginView.as_view(), name='mobile_auth_login'),
     path('mobile/auth/signup/', mobile_views.MobileSignupView.as_view(), name='mobile_auth_signup'),
     path('mobile/auth/apple/', mobile_views.apple_login),
-    path('mobile/auth/fetch/', mobile_views.fetch_session),
+    path('mobile/auth/fetch/', mobile_views.fetch_session, name='mobile_auth_fetch'),
     path('mobile/auth/oauth_callback/', mobile_views.oauth_callback),
 
     path('jusprin/', include('app.jusprin.urls')),
 ]
+
+if apps.is_installed('allauth.mfa'):
+    from .views import mobile_passkey_views
+    urlpatterns.append(path('mobile/auth/passkey/', mobile_passkey_views.passkey_login, name='mobile_auth_passkey'))
 
 if settings.DEBUG:
     urlpatterns.append(path("__debug__/", include("debug_toolbar.urls")))

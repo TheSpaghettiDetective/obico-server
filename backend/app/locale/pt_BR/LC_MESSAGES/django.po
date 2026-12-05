@@ -332,6 +332,11 @@ msgstr "Lembrar-me"
 msgid "Sign In"
 msgstr "Entrar"
 
+#: app/templates/account/login.html:87
+#: app/templates/mobile/account/login.html:86
+msgid "Sign in with a passkey"
+msgstr "Entrar com uma chave de acesso"
+
 #: app/templates/account/login.html:103
 #: app/templates/mobile/account/login.html:103
 msgid "Having trouble?"

@@ -128,6 +128,7 @@
 <script>
 import get from 'lodash/get'
 import { inMobileWebView, user, settings } from '@src/lib/page-context'
+import { onSignedInPageShown } from '@config/event-handler'
 
 export default {
   name: 'PageLayout',
@@ -181,6 +182,11 @@ export default {
     }
     if (this.inMobileWebView) {
       document.querySelector('body').style.paddingBottom = 0
+    }
+    // For a server that adds something to every signed-in page through its
+    // own @config/event-handler; this server's own adds nothing.
+    if (onSignedInPageShown && this.user && !this.isPopup) {
+      onSignedInPageShown(this)
     }
   },
 }

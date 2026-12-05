@@ -336,6 +336,11 @@ msgstr "Recordarme"
 msgid "Sign In"
 msgstr "Iniciar sesión"
 
+#: app/templates/account/login.html:87
+#: app/templates/mobile/account/login.html:86
+msgid "Sign in with a passkey"
+msgstr "Iniciar sesión con una llave de acceso"
+
 #: app/templates/account/login.html:103
 #: app/templates/mobile/account/login.html:103
 msgid "Having trouble?"

@@ -2,6 +2,7 @@ from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.internal.userkit import unicode_ci_compare
+from allauth.core import context
 from django.contrib.auth.backends import ModelBackend
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
@@ -65,6 +66,15 @@ class SyndicateSpecificAccountAdapter(DefaultAccountAdapter):
         if user.syndicate_id != syndicate.id:
             raise AssertionError(f'Signing in to a {user.syndicate.name} account on a {syndicate.name} request')
         return super().pre_login(request, user, **kwargs)
+
+    def reauthenticate(self, user, password):
+        # allauth asks for the password again before some changes, such as
+        # adding a passkey. It checks it by signing in with the account's
+        # username, which here is "<email>_<syndicate id>", not an address
+        # SyndicateSpecificBackend can look up, so every password was wrong.
+        # Sign in with the account's address instead.
+        reauth_user = self.authenticate(context.request, email=user.email, password=password)
+        return reauth_user is not None and reauth_user.pk == user.pk
 
     def get_from_email(self):
         return brand_settings(brand_from_request(self.request)).get('from_email', settings.DEFAULT_FROM_EMAIL)

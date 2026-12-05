@@ -564,7 +564,8 @@ export default {
 
         this.prepareFirstLayerReport(printResponse.data.firstlayerinspection_set.length ? printResponse.data.firstlayerinspection_set[0] : {})
 
-        if (this.print.prediction_json_url) {
+        // Predictions only drive the gauge under the video player, which an archived print doesn't show.
+        if (this.print.prediction_json_url && !this.print.video_archived_at) {
           axios.get(this.print.prediction_json_url).then((response) => {
             this.predictions = response.data
           })

@@ -14,6 +14,7 @@ from requests import Response
 from requests.exceptions import HTTPError
 
 from allauth.account.models import EmailAddress
+from allauth.core import context
 from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 
@@ -806,6 +807,27 @@ class EmailLookupBySyndicateTestCase(TestCase):
         form = self.reset_form('a@example.com')
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.users, [user])
+
+    def reauthenticate(self, user, password, **meta):
+        request = RequestFactory().post('/', **meta)
+        request.user = user
+        request.site = self.site
+        with context.request_context(request):
+            return SyndicateSpecificAccountAdapter(request).reauthenticate(user, password)
+
+    def test_password_asked_again_is_checked_for_the_signed_in_account(self):
+        # Before a passkey is added, allauth asks for the password again.
+        user = self.user('a@example.com', self.base, password='correct horse')
+        self.user('a@example.com', self.other, password='other horse')
+        self.assertTrue(self.reauthenticate(user, 'correct horse'))
+        self.assertFalse(self.reauthenticate(user, 'wrong horse'))
+        self.assertFalse(self.reauthenticate(user, 'other horse'))
+
+    def test_password_asked_again_follows_the_syndicate_header(self):
+        user = self.user('a@example.com', self.other, password='correct horse')
+        self.user('a@example.com', self.base, password='base horse')
+        self.assertTrue(self.reauthenticate(user, 'correct horse', HTTP_X_OBICO_SYNDICATE='yumi'))
+        self.assertFalse(self.reauthenticate(user, 'base horse', HTTP_X_OBICO_SYNDICATE='yumi'))
 
     def test_an_address_that_only_upper_cases_the_same_is_another_address(self):
         # The upper case of "ı" (dotless i) is "I", so the database's

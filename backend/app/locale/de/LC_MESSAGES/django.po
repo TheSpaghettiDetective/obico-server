@@ -332,6 +332,11 @@ msgstr "Angemeldet bleiben"
 msgid "Sign In"
 msgstr "Anmelden"
 
+#: app/templates/account/login.html:87
+#: app/templates/mobile/account/login.html:86
+msgid "Sign in with a passkey"
+msgstr "Mit einem Passkey anmelden"
+
 #: app/templates/account/login.html:103
 #: app/templates/mobile/account/login.html:103
 msgid "Having trouble?"

@@ -28,7 +28,8 @@ All images are built from this folder on every Obico release and published to Gi
 |---|---|---|
 | `ghcr.io/thespaghettidetective/obico-ml-api-cpu` | Any 64-bit x86 or ARM computer (amd64, arm64), such as a Raspberry Pi 4 or 5 on a 64-bit OS | The one most projects want. About 650 MB. |
 | `ghcr.io/thespaghettidetective/obico-ml-api-gpu` | x86 computer with an NVIDIA GPU | Needs the NVIDIA container toolkit and `--gpus all`. See [NVIDIA GPU](https://obico.io/docs/server-guides/advanced/nvidia-gpu/). |
-| `ghcr.io/thespaghettidetective/obico-ml-api-jetson` | NVIDIA Jetson | Built on NVIDIA's L4T TensorRT r8.0.1 base. |
+| `ghcr.io/thespaghettidetective/obico-ml-api-jetson` | NVIDIA Jetson on JetPack 4.6 (L4T r32) | Built on NVIDIA's L4T TensorRT r8.0.1 (r32) base. JetPack 5 is not supported; JetPack 6 needs the image below. |
+| `ghcr.io/thespaghettidetective/obico-ml-api-jetson-jp6` | NVIDIA Jetson Orin on JetPack 6 (L4T r36) | Built on the L4T CUDA 12.6 base, `ml_api/Dockerfile.base_arm64_jp6`. |
 
 Intel GPUs and Rockchip RK3588 boards are supported from source: build `Dockerfile.intel` (see [Intel GPU](https://obico.io/docs/server-guides/advanced/intel-gpu/)) or `Dockerfile` on the RK3588 base described in the main [README](../README.md).
 

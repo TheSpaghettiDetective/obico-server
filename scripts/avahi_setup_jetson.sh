@@ -1,4 +1,5 @@
-#!/bin/bash -e
+#!/bin/bash
+set -e
 echo "Setting up Avahi and setup tools..."
 
 sudo apt-get install -y avahi-daemon
@@ -20,9 +21,13 @@ hostname=$(hostname)
 echo "Avahi Succesfully set up"
 echo -e "Your computer is accesible at ${hostname}.local"
 
+# printf plus plain `read`, not `read -e -i`: -e and -i are bash readline
+# extensions, so running this file with `sh` died at the prompt with
+# "read: Illegal option -e". Enter takes the same default of N it used to.
 while true; do
-    read -p "Would you like to configure this Jetson Nano so it can be addressed by 'obico.local' on your local network? [N/y/d]: " -e -i "N" ynd
-    case $ynd in
+    printf "Would you like to configure this Jetson device so it can be addressed by 'obico.local' on your local network? [N/y/d]: "
+    read -r ynd || ynd=N
+    case ${ynd:-N} in
         [Yy]* ) avahi_modify host-name obico; hostname="obico"; printf "\nHostname set to obico.\n"; break;;
         [Nn]* ) break;;
         [Dd]* ) echo "Change the Avahi hostname to 'obico' so that you can use 'obico.local' to access your server. This will not have any other effect on your computer. This can easily be manually rverted or changed back later on if you choose.";;

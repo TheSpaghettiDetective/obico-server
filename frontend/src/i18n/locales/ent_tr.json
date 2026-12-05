@@ -103,7 +103,6 @@
   "Get more >>>": "Daha fazlasını edinin >>>",
   "Passkeys": "Geçiş anahtarları",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "Geçiş anahtarı, parola yerine parmak iziniz, yüzünüz veya cihaz PIN'inizle giriş yapmanızı sağlar.",
-  "Name": "İsim",
   "Added": "Eklendi",
   "Last used": "Son kullanım",
   "Never": "Hiç",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "Bir şeyler ters gitti! Lütfen",
   "Contact us": "Bize Ulaşın",
   "for help.": "yardım için.",
+  "Create a passkey": "Geçiş anahtarı oluştur",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Parola yerine parmak iziniz, yüzünüz veya cihaz PIN'inizle giriş yapın.",
+  "Create": "Yaratmak",
+  "Don't ask again": "Bir daha sorma",
+  "Something went wrong on our side": "Bizim tarafımızda bir sorun oluştu",
   "Are you sure?": "Emin misin?",
   "Delete {name} printer? This action can not be undone.": "{{name}} yazıcısı silinsin mi? Bu işlem geri alınamaz.",
   "Yes": "Evet",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "Yazıcınız bağlı değilse pek bir şey göremezsiniz",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "Henüz başlamaya hazır değil misiniz? Ücretsiz denemenizi duraklatmak için {localizedDom} tuşuna basın.",
   "Email us": "Bize e-posta gönderin",
+  "Name": "İsim",
   "Our original AI failure detection model.": "Orijinal arıza tespit AI modelimiz.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Birinci nesil AI modeline göre %63 daha az kaçırılan arıza ve %56 daha az yanlış uyarı sunan yeni nesil AI modeli için AI Premium'a yükseltin.",
   "Our latest AI failure detection model.": "En yeni arıza tespit AI modelimiz.",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Plan indirimi. Planınızı kullandığınızda, planınız yenilendiğinde size özel %20 indirim sağlayabilmemiz için kredi kartı bilgilerinizi girmeniz istenecek.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "{localizedDom} ile web kameranızı izlemek ve Obi'nin baskılarınızı sizin için izleyebilmesi için daha fazla AI Detection Hours almak istiyorsanız, {planName} planına yükseltebilirsiniz.",
   "Remove this passkey?": "Bu geçiş anahtarı kaldırılsın mı?",
-  "You won't be able to sign in with it anymore.": "Artık onunla giriş yapamayacaksınız.",
-  "Something went wrong on our side": "Bizim tarafımızda bir sorun oluştu",
-  "Create a passkey": "Geçiş anahtarı oluştur",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Parola yerine parmak iziniz, yüzünüz veya cihaz PIN'inizle giriş yapın.",
-  "Don't ask again": "Bir daha sorma"
+  "You won't be able to sign in with it anymore.": "Artık onunla giriş yapamayacaksınız."
 }

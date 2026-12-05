@@ -103,7 +103,6 @@
   "Get more >>>": "Дізнатися більше >>>",
   "Passkeys": "Пароль-ключі",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "Пароль-ключ дає змогу входити за відбитком пальця, обличчям або PIN-кодом пристрою замість пароля.",
-  "Name": "Ім'я",
   "Added": "Додано",
   "Last used": "Останнє використання",
   "Never": "Ніколи",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "Щось пішло не так! Будь ласка",
   "Contact us": "Зв'яжіться з нами",
   "for help.": "за допомогою.",
+  "Create a passkey": "Створити пароль-ключ",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Входьте за відбитком пальця, обличчям або PIN-кодом пристрою замість пароля.",
+  "Create": "Створити",
+  "Don't ask again": "Більше не питати",
+  "Something went wrong on our side": "Щось пішло не так на нашому боці",
   "Are you sure?": "Ви впевнені?",
   "Delete {name} printer? This action can not be undone.": "Видалити принтер {{name}}? Цю дію не можна скасувати.",
   "Yes": "Так",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "Без підключеного принтера ви мало що можете побачити",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "Ще не готові почати? {localizedDom}, щоб призупинити безкоштовний пробний період.",
   "Email us": "Напишіть нам",
+  "Name": "Ім'я",
   "Our original AI failure detection model.": "Наша оригінальна ШІ-модель виявлення збоїв.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Оновіться до AI Premium, щоб отримати ШІ-модель нового покоління з 63 % меншою кількістю пропущених збоїв і 56 % меншою кількістю хибних сповіщень.",
   "Our latest AI failure detection model.": "Наша найновіша ШІ-модель виявлення збоїв.",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Знижка на план. Коли ви використаєте свій план, вас попросять ввести кредитну картку, щоб ми могли надати вам ексклюзивну знижку 20% при поновленні плану.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Якщо ви хочете спостерігати за веб-камерою за допомогою {localizedDom} та отримати більше AI Detection Hours, щоб Obi міг стежити за вашими друками, ви можете перейти на план {planName}.",
   "Remove this passkey?": "Видалити цей пароль-ключ?",
-  "You won't be able to sign in with it anymore.": "Ви більше не зможете входити з його допомогою.",
-  "Something went wrong on our side": "Щось пішло не так на нашому боці",
-  "Create a passkey": "Створити пароль-ключ",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Входьте за відбитком пальця, обличчям або PIN-кодом пристрою замість пароля.",
-  "Don't ask again": "Більше не питати"
+  "You won't be able to sign in with it anymore.": "Ви більше не зможете входити з його допомогою."
 }

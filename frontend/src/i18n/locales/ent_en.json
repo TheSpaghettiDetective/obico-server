@@ -103,7 +103,6 @@
   "Get more >>>": "Get more >>>",
   "Passkeys": "Passkeys",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.",
-  "Name": "Name",
   "Added": "Added",
   "Last used": "Last used",
   "Never": "Never",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "Something went wrong! Please",
   "Contact us": "Contact us",
   "for help.": "for help.",
+  "Create a passkey": "Create a passkey",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Sign in with your fingerprint, face or device PIN instead of a password.",
+  "Create": "Create",
+  "Don't ask again": "Don't ask again",
+  "Something went wrong on our side": "Something went wrong on our side",
   "Are you sure?": "Are you sure?",
   "Delete {name} printer? This action can not be undone.": "Delete {{name}} printer? This action can not be undone.",
   "Yes": "Yes",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "Not a whole lot you can see without your printer linked",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "Not ready to start yet? {localizedDom} to pause your free trial.",
   "Email us": "Email us",
+  "Name": "Name",
   "Our original AI failure detection model.": "Our original AI failure detection model.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.",
   "Our latest AI failure detection model.": "Our latest AI failure detection model.",
@@ -604,9 +609,5 @@
   "Choose a Filament": "Choose a Filament",
   "Choose a Print Process": "Choose a Print Process",
   "Remove this passkey?": "Remove this passkey?",
-  "You won't be able to sign in with it anymore.": "You won't be able to sign in with it anymore.",
-  "Something went wrong on our side": "Something went wrong on our side",
-  "Create a passkey": "Create a passkey",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Sign in with your fingerprint, face or device PIN instead of a password.",
-  "Don't ask again": "Don't ask again"
+  "You won't be able to sign in with it anymore.": "You won't be able to sign in with it anymore."
 }

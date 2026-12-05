@@ -103,7 +103,6 @@
   "Get more >>>": "Få mer >>>",
   "Passkeys": "Lösennycklar",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "Med en lösennyckel loggar du in med fingeravtryck, ansikte eller enhetens PIN-kod i stället för ett lösenord.",
-  "Name": "Namn",
   "Added": "Tillagd",
   "Last used": "Senast använd",
   "Never": "Aldrig",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "Något gick fel! Snälla",
   "Contact us": "Kontakta oss",
   "for help.": "för hjälp.",
+  "Create a passkey": "Skapa en lösennyckel",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Logga in med fingeravtryck, ansikte eller enhetens PIN-kod i stället för ett lösenord.",
+  "Create": "Skapa",
+  "Don't ask again": "Fråga inte igen",
+  "Something went wrong on our side": "Något gick fel hos oss",
   "Are you sure?": "Är du säker?",
   "Delete {name} printer? This action can not be undone.": "Vill du ta bort skrivaren {{name}}? Åtgärden kan inte ångras.",
   "Yes": "Ja",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "Inte så mycket man kan se utan att skrivaren är ansluten",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "Inte redo att börja än? {localizedDom} för att pausa din kostnadsfria provperiod.",
   "Email us": "Mejla oss",
+  "Name": "Namn",
   "Our original AI failure detection model.": "Vår ursprungliga AI-modell för felupptäckt.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Uppgradera till AI Premium för nästa generations AI-modell med 63 % färre missade fel och 56 % färre falska varningar.",
   "Our latest AI failure detection model.": "Vår senaste AI-modell för felupptäckt.",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Planrabatt. När du löser in din plan ombeds du ange ditt kreditkort så att vi kan ge dig den exklusiva 20%-rabatten när din plan förnyas.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Om du vill titta på din webbkamera med {localizedDom} och få fler AI Detection Hours så att Obi kan bevaka dina utskrifter åt dig kan du uppgradera till {planName}-planen.",
   "Remove this passkey?": "Ta bort den här lösennyckeln?",
-  "You won't be able to sign in with it anymore.": "Du kommer inte längre att kunna logga in med den.",
-  "Something went wrong on our side": "Något gick fel hos oss",
-  "Create a passkey": "Skapa en lösennyckel",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Logga in med fingeravtryck, ansikte eller enhetens PIN-kod i stället för ett lösenord.",
-  "Don't ask again": "Fråga inte igen"
+  "You won't be able to sign in with it anymore.": "Du kommer inte längre att kunna logga in med den."
 }

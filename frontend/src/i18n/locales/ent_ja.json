@@ -103,7 +103,6 @@
   "Get more >>>": "詳細はこちら >>>",
   "Passkeys": "パスキー",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "パスキーを使うと、パスワードの代わりに指紋、顔、またはデバイスの PIN でログインできます。",
-  "Name": "名前",
   "Added": "追加日",
   "Last used": "最終使用日",
   "Never": "未使用",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "問題が発生しました。",
   "Contact us": "お問い合わせ",
   "for help.": "助けを求めて。",
+  "Create a passkey": "パスキーを作成",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "パスワードの代わりに指紋、顔、またはデバイスの PIN でログインできます。",
+  "Create": "作成する",
+  "Don't ask again": "今後表示しない",
+  "Something went wrong on our side": "こちら側で問題が発生しました",
   "Are you sure?": "本気ですか？",
   "Delete {name} printer? This action can not be undone.": "{{name}} プリンタを削除しますか? この操作は元に戻せません。",
   "Yes": "はい",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "プリンターがリンクされていないと、ほとんど何も表示されません",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "まだ始める準備ができていませんか？無料トライアルを一時停止するには{localizedDom} をクリックしてください。",
   "Email us": "メールでお問い合わせ",
+  "Name": "名前",
   "Our original AI failure detection model.": "オリジナルの故障検出AIモデルです。",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "AI Premiumにアップグレードして、第1世代AIモデルに比べて見落としが63%少なく、誤報が56%少ない次世代AIモデルをご利用ください。",
   "Our latest AI failure detection model.": "最新の故障検出AIモデルです。",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "プラン割引。プランを引き換える際に、クレジットカードの入力が求められます。これにより、プランが更新される際に独占的な20%割引を提供できます。",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "{localizedDom}でウェブカメラを視聴し、ObiがあなたのためにプリントをウォッチできるようにAI Detection Hoursを増やしたい場合は、{planName}プランにアップグレードできます。",
   "Remove this passkey?": "このパスキーを削除しますか？",
-  "You won't be able to sign in with it anymore.": "削除すると、このパスキーではログインできなくなります。",
-  "Something went wrong on our side": "こちら側で問題が発生しました",
-  "Create a passkey": "パスキーを作成",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "パスワードの代わりに指紋、顔、またはデバイスの PIN でログインできます。",
-  "Don't ask again": "今後表示しない"
+  "You won't be able to sign in with it anymore.": "削除すると、このパスキーではログインできなくなります。"
 }

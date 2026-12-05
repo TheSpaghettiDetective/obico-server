@@ -103,7 +103,6 @@
   "Get more >>>": "Obtenga más información >>>",
   "Passkeys": "Llaves de acceso",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "Una llave de acceso te permite iniciar sesión con tu huella, tu cara o el PIN del dispositivo en lugar de una contraseña.",
-  "Name": "Nombre",
   "Added": "Añadida",
   "Last used": "Último uso",
   "Never": "Nunca",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "¡Algo salió mal! Por favor",
   "Contact us": "Contáctanos",
   "for help.": "para obtener ayuda.",
+  "Create a passkey": "Crear una llave de acceso",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Inicia sesión con tu huella, tu cara o el PIN del dispositivo en lugar de una contraseña.",
+  "Create": "Crear",
+  "Don't ask again": "No volver a preguntar",
+  "Something went wrong on our side": "Algo salió mal por nuestra parte",
   "Are you sure?": "¿Está seguro?",
   "Delete {name} printer? This action can not be undone.": "¿Eliminar la impresora {{name}}? Esta acción no se puede deshacer.",
   "Yes": "Sí",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "No hay mucho que puedas ver sin tu impresora conectada",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "¿Aún no estás listo para empezar? Pulsa {localizedDom} para pausar tu prueba gratuita.",
   "Email us": "Envíenos un correo electrónico",
+  "Name": "Nombre",
   "Our original AI failure detection model.": "Nuestro modelo original de IA de detección de fallos.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Actualiza a AI Premium para obtener el modelo de IA de nueva generación con un 63 % menos de fallos no detectados y un 56 % menos de falsas alertas.",
   "Our latest AI failure detection model.": "Nuestro último modelo de IA de detección de fallos.",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Descuento del plan. Cuando canjee su plan, se le pedirá que ingrese su tarjeta de crédito para poder darle el descuento exclusivo del 20% cuando se renueve su plan.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Si desea ver su cámara web con {localizedDom} y obtener más AI Detection Hours para que Obi pueda vigilar sus impresiones, puede actualizar al plan {planName}.",
   "Remove this passkey?": "¿Quitar esta llave de acceso?",
-  "You won't be able to sign in with it anymore.": "Ya no podrás iniciar sesión con ella.",
-  "Something went wrong on our side": "Algo salió mal por nuestra parte",
-  "Create a passkey": "Crear una llave de acceso",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Inicia sesión con tu huella, tu cara o el PIN del dispositivo en lugar de una contraseña.",
-  "Don't ask again": "No volver a preguntar"
+  "You won't be able to sign in with it anymore.": "Ya no podrás iniciar sesión con ella."
 }

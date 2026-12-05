@@ -103,7 +103,6 @@
   "Get more >>>": "Получить больше >>>",
   "Passkeys": "Ключи доступа",
   "A passkey lets you sign in with your fingerprint, face or device PIN instead of a password.": "Ключ доступа позволяет входить по отпечатку пальца, лицу или PIN-коду устройства вместо пароля.",
-  "Name": "Имя",
   "Added": "Добавлен",
   "Last used": "Последнее использование",
   "Never": "Никогда",
@@ -184,6 +183,11 @@
   "Something went wrong! Please": "Что-то пошло не так! Пожалуйста",
   "Contact us": "Связаться с нами",
   "for help.": "за помощь.",
+  "Create a passkey": "Создать ключ доступа",
+  "Sign in with your fingerprint, face or device PIN instead of a password.": "Входите по отпечатку пальца, лицу или PIN-коду устройства вместо пароля.",
+  "Create": "Создавать",
+  "Don't ask again": "Больше не спрашивать",
+  "Something went wrong on our side": "Что-то пошло не так на нашей стороне",
   "Are you sure?": "Вы уверены?",
   "Delete {name} printer? This action can not be undone.": "Удалить принтер {{name}}? Это действие не может быть отменено.",
   "Yes": "Да",
@@ -470,6 +474,7 @@
   "Not a whole lot you can see without your printer linked": "Не так уж много можно увидеть без подключенного принтера.",
   "Not ready to start yet? {localizedDom} to pause your free trial.": "Еще не готовы начать? {localizedDom}, чтобы приостановить бесплатную пробную версию.",
   "Email us": "Напишите нам по электронной почте",
+  "Name": "Имя",
   "Our original AI failure detection model.": "Наша оригинальная ИИ-модель обнаружения сбоев.",
   "Upgrade to AI Premium for the Next-gen AI model with 63% fewer missed failures and 56% fewer false alerts.": "Обновитесь до AI Premium, чтобы получить ИИ-модель нового поколения: на 63 % меньше пропущенных сбоев и на 56 % меньше ложных срабатываний.",
   "Our latest AI failure detection model.": "Наша новейшая ИИ-модель обнаружения сбоев.",
@@ -606,9 +611,5 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Скидка на план. При активации плана вас попросят ввести кредитную карту, чтобы мы могли предоставить вам эксклюзивную скидку 20% при продлении плана.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Если вы хотите наблюдать за веб-камерой с помощью {localizedDom} и получить больше AI Detection Hours, чтобы Obi мог следить за вашими распечатками, вы можете перейти на план {planName}.",
   "Remove this passkey?": "Удалить этот ключ доступа?",
-  "You won't be able to sign in with it anymore.": "Вы больше не сможете входить с его помощью.",
-  "Something went wrong on our side": "Что-то пошло не так на нашей стороне",
-  "Create a passkey": "Создать ключ доступа",
-  "Sign in with your fingerprint, face or device PIN instead of a password.": "Входите по отпечатку пальца, лицу или PIN-коду устройства вместо пароля.",
-  "Don't ask again": "Больше не спрашивать"
+  "You won't be able to sign in with it anymore.": "Вы больше не сможете входить с его помощью."
 }

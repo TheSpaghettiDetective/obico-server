@@ -751,6 +751,11 @@ class EmailLookupBySyndicateTestCase(TestCase):
         self.other, _ = Syndicate.objects.get_or_create(id=2, defaults={'name': 'yumi'})
         self.site, _ = Site.objects.get_or_create(domain='testserver', defaults={'name': 'testserver'})
         SiteSyndicate.objects.update_or_create(site=self.site, defaults={'syndicate': self.base})
+        # allauth looks the site up by host when it checks a password, and
+        # Django keeps what it finds. The site goes when the test's database
+        # does, so a later test's "testserver" request would get a site that
+        # no longer exists.
+        self.addCleanup(Site.objects.clear_cache)
 
     def user(self, email, syndicate, password=None):
         user = User.objects.create(email=email, username=f'{email}_{syndicate.id}', syndicate=syndicate)

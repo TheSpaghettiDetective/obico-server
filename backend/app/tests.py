@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
-from unittest.mock import ANY, patch, PropertyMock
+from unittest.mock import ANY, MagicMock, patch, PropertyMock
 from packaging.version import InvalidVersion
 from requests import Response
 from requests.exceptions import HTTPError
@@ -18,8 +18,8 @@ from allauth.core import context
 from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 
-from app.accounts import SyndicateSpecificAccountAdapter, users_by_email
-from app.forms import SyndicateSpecificResetPasswordForm
+from app.accounts import SocialAccountAdapter, SyndicateSpecificAccountAdapter, users_by_email
+from app.forms import SocialAccountAwareLoginForm, SyndicateSpecificResetPasswordForm
 from app.models import GCodeFile, MobileDevice, NotificationSetting, Print, Printer, PrinterEvent, User, SiteSyndicate
 from app.models.syndicate_models import Syndicate
 from app.views.tunnelv2_views import is_plugin_version_supported
@@ -833,6 +833,51 @@ class EmailLookupBySyndicateTestCase(TestCase):
         self.user('a@example.com', self.base, password='base horse')
         self.assertTrue(self.reauthenticate(user, 'correct horse', HTTP_X_OBICO_SYNDICATE='yumi'))
         self.assertFalse(self.reauthenticate(user, 'base horse', HTTP_X_OBICO_SYNDICATE='yumi'))
+
+    def test_an_account_made_by_google_sign_in_has_no_password(self):
+        request = RequestFactory().get('/')
+        request.site = self.site
+        request.user = AnonymousUser()
+        sociallogin = MagicMock(is_existing=False)
+        sociallogin.account.extra_data = {'email': 'New@Example.com'}
+
+        SocialAccountAdapter().pre_social_login(request, sociallogin)
+
+        user = User.objects.get(email='new@example.com', syndicate=self.base)
+        self.assertFalse(user.has_usable_password())
+        sociallogin.connect.assert_called_once_with(request, user)
+
+    def signs_in_with_no_password_yet(self, email, password):
+        request = RequestFactory().post('/accounts/login/')
+        request.site = self.site
+        request.user = AnonymousUser()
+        request.session = {}
+        form = SocialAccountAwareLoginForm(data={'login': email, 'password': password}, request=request)
+        with context.request_context(request):
+            self.assertFalse(form.is_valid())
+        return form.no_password_yet
+
+    def test_sign_in_page_tells_a_google_account_without_a_password_to_reset_it(self):
+        google = self.user('google-only@example.com', self.base)
+        google.socialaccount_set.create(provider='google', uid='google-only')
+        both = self.user('google-and-password@example.com', self.base, password='correct horse')
+        both.socialaccount_set.create(provider='google', uid='google-and-password')
+
+        self.assertTrue(self.signs_in_with_no_password_yet('Google-Only@example.com', 'a guess'))
+        self.assertFalse(self.signs_in_with_no_password_yet('google-and-password@example.com', 'a guess'))
+
+    def test_both_sign_in_pages_show_the_hint_in_the_page_language(self):
+        google = self.user('google-only@example.com', self.base)
+        google.socialaccount_set.create(provider='google', uid='google-only')
+
+        for page in ('/accounts/login/', '/mobile/auth/login/'):
+            english = Client().post(page, {'login': 'google-only@example.com', 'password': 'a guess'})
+            self.assertContains(english, 'This email was signed up without a password.')
+            self.assertContains(english, 'Even if you signed up without a password, you can still')
+            french = Client().post(page, {'login': 'google-only@example.com', 'password': 'a guess'},
+                                   HTTP_ACCEPT_LANGUAGE='fr')
+            self.assertContains(french, 'Cet e-mail a été enregistré sans mot de passe.')
+            self.assertContains(french, 'Même si vous vous êtes inscrit sans mot de passe, vous pouvez toujours')
 
     def test_an_address_that_only_upper_cases_the_same_is_another_address(self):
         # The upper case of "ı" (dotless i) is "I", so the database's

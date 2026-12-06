@@ -29,16 +29,16 @@ class SocialAccountAwareLoginForm(LoginForm):
         try:
             return super(SocialAccountAwareLoginForm, self).clean()
         except forms.ValidationError as err:
-            if err.message == self.error_messages['email_password_mismatch']:
-                email = self.user_credentials().get('email', None)
-                if email is not None:
+            # allauth names the mismatch by how the login field is read
+            # ("username_password_mismatch" here, as ACCOUNT_LOGIN_METHODS is
+            # username), and what was typed is the address either way.
+            if err.code.endswith('_password_mismatch'):
+                email = self.cleaned_data.get('login')
+                if email:
                     users = users_by_email(email, syndicate_from_request(self.request))
                     if any(not user.has_usable_password() and user.socialaccount_set.exists() for user in users):
                         self.no_password_yet = True
             raise err
-    error_messages = {
-        'email_password_mismatch': _("Invalid email or password."),
-    }
 
 
 class RecaptchaSignupForm(SignupForm):

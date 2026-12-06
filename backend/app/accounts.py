@@ -9,7 +9,6 @@ from django.db.models import Q
 from lib.client_ip import client_ip as trusted_client_ip
 from app.models import User
 from django.contrib.auth.hashers import make_password
-import secrets
 
 from lib.syndicate import syndicate_from_request, brand_from_request, brand_settings
 
@@ -128,7 +127,11 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                 email=email,
                 syndicate_id=syndicate_id,
                 defaults={
-                    'password': make_password(secrets.token_hex(16)),
+                    # No password, as allauth's own sign-up through Google
+                    # gives: the person never chose one. "Forgot password"
+                    # sets one, and the sign-in page tells someone who types a
+                    # password into such an account to do that.
+                    'password': make_password(None),
                     'username': f'{email}_{syndicate_id}',
                     'is_active': True,
                 })[0]

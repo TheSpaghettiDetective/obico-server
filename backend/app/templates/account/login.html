@@ -26,7 +26,7 @@
             {# user signed up using social accounts might not have password #}
             {% if form.no_password_yet %}
             <span class="text-danger">
-              {% trans "This email was previously signed up using Google." %}
+              {% trans "This email was signed up without a password." %}
             </span>
             <a class="button secondaryAction" href="{% url 'account_reset_password' %}">{% trans "Click here to reset your password" %}</a>.
             {% else %}
@@ -101,7 +101,7 @@
                   <ul>
                     <li>{% trans "Your sign-in credential is the same for the mobile app and the web app. If you previously signed up using the mobile app, you can use the same to sign in here." %}</li>
                     <li>{% blocktrans %}"Sign in with Apple" is not available in the web app. If you want to use the web app, please sign up for a different account and <a class="link" target="_blank" href="https://www.obico.io/docs/user-guides/relink-printer/">re-link your printer</a>{% endblocktrans %}.</li>
-                    <li>{% trans "Even if you previously signed up an account using Google, you can still" %} <a class="link" href="{% url 'account_reset_password' %}">{% trans "reset password" %}</a> {% trans "using the same email address." %}</li>
+                    <li>{% trans "Even if you signed up without a password, you can still" %} <a class="link" href="{% url 'account_reset_password' %}">{% trans "reset password" %}</a> {% trans "using the same email address." %}</li>
                     <li class="text-warning">{% trans "If you can't sign in the mobile app, re-install the mobile app and try it again." %}</li>
                     <li><a class="link" href="mailto:support@obico.io">{% trans "Contact us" %}</a> {% trans "if you have tried everything else." %}</li>
                   </ul>

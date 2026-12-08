@@ -434,6 +434,15 @@ class PrintViewSet(
         )
 
         for raw_pred in data:
+            # compile_timelapse (app/tasks.py) writes {} for a frame whose own
+            # prediction file was missing or empty, so that this list stays in
+            # step with the frames of the tagged timelapse. Such a frame shows
+            # as 0. (Removed once in 2024 as unexplained; on 2026-12-07 a
+            # storage fault left empty prediction files and every print it
+            # touched failed to load here.)
+            if 'fields' not in raw_pred:
+                raw_pred['fields'] = {'normalized_p': 0.0}
+                continue
             # Use stored normalized_p if present, otherwise calculate (backward compatibility)
             if 'normalized_p' not in raw_pred['fields']:
                 pred = PrinterPrediction(**raw_pred['fields'])

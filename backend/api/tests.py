@@ -1153,3 +1153,33 @@ class PrinterEventPostTestCase(TestCase):
         self.assertTrue(self.post('true', as_json=True))
         self.assertFalse(self.post(False, as_json=True))
         self.assertFalse(self.post(None, as_json=True))
+
+
+@override_settings(SITE_ID=1)
+class PredictionJsonTestCase(TestCase):
+    def setUp(self):
+        (_, self.printer, self.client) = init_data()
+        self.print = self.printer.current_print
+        self.print.prediction_json_url = 'https://storage.example/p.json'
+        self.print.save()
+
+    @patch('api.viewsets.requests.get')
+    def test_frame_without_prediction_shows_as_zero(self, requests_get):
+        # compile_timelapse writes {} for a frame whose prediction file was
+        # missing or empty; the graph must still load.
+        requests_get.return_value = MagicMock(
+            status_code=200,
+            headers={},
+            json=MagicMock(return_value=[
+                {'fields': {'normalized_p': 0.4}},
+                {},
+                {'fields': {'normalized_p': 0.6}},
+            ]),
+        )
+
+        resp = self.client.get(f'/api/v1/prints/{self.print.id}/prediction_json/')
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            [p['fields']['normalized_p'] for p in resp.json()],
+            [0.4, 0.0, 0.6])

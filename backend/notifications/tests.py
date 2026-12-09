@@ -142,3 +142,49 @@ class TelegramErrorWithoutTokenTestCase(TestCase):
         self.assertIn('/bot<TELEGRAM_BOT_TOKEN>/sendMessage', str(raised.exception))
         self.assertNotIn('test-bot-secret', str(raised.exception))
         self.assertTrue(raised.exception.__suppress_context__)
+
+
+class WebhookSsrfGuardTestCase(TestCase):
+    """The webhook URL check must look at the host the HTTP client will truly
+    connect to, not a host that only urllib.parse reports."""
+
+    def setUp(self):
+        from notifications.plugins.webhook import WebhookNotificationPlugin
+        self.plugin = WebhookNotificationPlugin()
+
+    def test_backslash_userinfo_internal_host_is_rejected(self):
+        # urllib.parse reads the host as 1.1.1.1, but requests connects to 127.0.0.1.
+        with self.assertRaises(ValidationError):
+            self.plugin.validate_config({'custom_webhook_URL': 'http://127.0.0.1:9999\\@1.1.1.1/'})
+
+    def test_plain_loopback_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.plugin.validate_config({'custom_webhook_URL': 'http://127.0.0.1:9999/'})
+
+    def test_public_url_is_allowed(self):
+        cfg = self.plugin.validate_config({'custom_webhook_URL': 'https://example.com/hook'})
+        self.assertEqual(cfg['custom_webhook_URL'], 'https://example.com/hook')
+
+
+class AppriseSsrfGuardTestCase(TestCase):
+    """points_inward must check every host the Apprise service will contact,
+    including the SMTP server a mailto URL names with ?smtp=."""
+
+    def setUp(self):
+        from notifications.plugins.apprise import AppriseNotificationPlugin
+        self.plugin = AppriseNotificationPlugin()
+
+    def test_mailto_with_internal_smtp_is_inward(self):
+        self.assertTrue(self.plugin.points_inward(
+            'mailto://user:pass@example.com?smtp=127.0.0.1&to=victim@example.com'))
+
+    def test_mailto_validate_config_rejects_internal_smtp(self):
+        with self.assertRaises(ValidationError):
+            self.plugin.validate_config(
+                {'apprise_url': 'mailto://user:pass@example.com?smtp=127.0.0.1&to=victim@example.com'})
+
+    def test_json_to_public_host_is_not_inward(self):
+        self.assertFalse(self.plugin.points_inward('json://example.com/path'))
+
+    def test_json_to_loopback_is_inward(self):
+        self.assertTrue(self.plugin.points_inward('json://127.0.0.1/path'))

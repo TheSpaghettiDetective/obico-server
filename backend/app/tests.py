@@ -1408,3 +1408,42 @@ class PasswordChangeAndSetTestCase(TestCase):
         self.assertContains(response, 'This password is entirely numeric.')
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
+
+
+class CurrentPrintFileOwnershipTestCase(TestCase):
+    """A printer's status names a G-code file by its database id. The server must
+    not link a file that belongs to another user, or that file (and its signed
+    download URL) would surface in the attacker's own /api/v1/prints/ response."""
+
+    def setUp(self):
+        syndicate, _ = Syndicate.objects.get_or_create(id=1, defaults={'name': 'test'})
+        self.victim = User.objects.create(email='owner@test.com', syndicate=syndicate)
+        self.attacker = User.objects.create(email='intruder@test.com', syndicate=syndicate)
+        self.victim_file = GCodeFile.objects.create(
+            user=self.victim, filename='secret.gcode', safe_filename='secret.gcode',
+            url='/media/secret.gcode', num_bytes=10)
+        self.own_file = GCodeFile.objects.create(
+            user=self.attacker, filename='mine.gcode', safe_filename='mine.gcode',
+            url='/media/mine.gcode', num_bytes=10)
+        self.printer = Printer.objects.create(user=self.attacker)
+
+    def test_status_cannot_link_another_users_file(self):
+        self.printer.update_current_print(1001, self.victim_file.id, 'secret.gcode')
+        self.printer.refresh_from_db()
+        self.assertIsNotNone(self.printer.current_print)
+        self.assertIsNone(
+            self.printer.current_print.g_code_file_id,
+            'A foreign file id must not be linked to the print')
+
+    def test_status_still_links_the_owners_own_file(self):
+        self.printer.update_current_print(1002, self.own_file.id, 'mine.gcode')
+        self.printer.refresh_from_db()
+        self.assertEqual(self.printer.current_print.g_code_file_id, self.own_file.id)
+
+    def test_relinking_to_a_foreign_file_mid_print_is_ignored(self):
+        self.printer.update_current_print(1003, self.own_file.id, 'mine.gcode')
+        self.printer.update_current_print(1003, self.victim_file.id, 'mine.gcode')
+        self.printer.refresh_from_db()
+        # The foreign id must never end up on the print; dropping the link to None
+        # is acceptable, keeping the attacker's file id is not.
+        self.assertNotEqual(self.printer.current_print.g_code_file_id, self.victim_file.id)

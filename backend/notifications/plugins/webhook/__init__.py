@@ -34,12 +34,25 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
 
     def _assert_safe_url(self, url: str, error=ValidationError) -> None:
         from urllib.parse import urlparse
+        from urllib3.util import parse_url as urllib3_parse_url
         parsed = urlparse(url)
         if parsed.scheme not in ('http', 'https'):
             raise error('Webhook URL must use http or https')
-        if not parsed.hostname:
+
+        # A backslash or embedded credentials let the host the check reads differ
+        # from the host requests/urllib3 actually dials: urlparse treats
+        # http://127.0.0.1:9999\@1.1.1.1/ as host 1.1.1.1, while the HTTP client
+        # connects to 127.0.0.1. Refuse those, and validate the host the client
+        # will truly use (parsed by the same library that sends the request).
+        if '\\' in url or parsed.username is not None or parsed.password is not None:
+            raise error('Webhook URL must not contain a backslash or embedded credentials')
+        try:
+            connect_host = urllib3_parse_url(url).host
+        except Exception:
+            connect_host = None
+        if not connect_host:
             raise error('Webhook URL must have a valid hostname')
-        public = is_public_host(parsed.hostname)
+        public = is_public_host(connect_host)
         if public is None:
             raise error('Webhook URL hostname could not be resolved')
         if not public:

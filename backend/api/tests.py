@@ -1183,3 +1183,57 @@ class PredictionJsonTestCase(TestCase):
         self.assertEqual(
             [p['fields']['normalized_p'] for p in resp.json()],
             [0.4, 0.0, 0.6])
+
+
+@override_settings(SITE_ID=1)
+class BulkMoveParentFolderOwnershipTestCase(TestCase):
+    """bulk_move must refuse a destination folder that belongs to another user,
+    so a caller cannot file items under a foreign folder (which would also leak
+    that folder's name back through the nested parent_folder)."""
+
+    def setUp(self):
+        syndicate = setup_syndicate()
+        self.attacker = User.objects.create(email='mover@tsd.com', syndicate=syndicate)
+        self.victim = User.objects.create(email='owner@tsd.com', syndicate=syndicate)
+        self.victim_folder = GCodeFolder.objects.create(
+            user=self.victim, name='Victim folder', safe_name='victim-folder')
+        self.own_folder = GCodeFolder.objects.create(
+            user=self.attacker, name='My folder', safe_name='my-folder')
+        self.my_file = GCodeFile.objects.create(
+            user=self.attacker, filename='mine.gcode', safe_filename='mine.gcode', num_bytes=1)
+        self.client = Client()
+        self.client.force_login(self.attacker)
+
+    def test_file_bulk_move_into_foreign_folder_is_refused(self):
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': self.victim_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.my_file.refresh_from_db()
+        self.assertIsNone(self.my_file.parent_folder_id)
+
+    def test_file_bulk_move_into_own_folder_works(self):
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': self.own_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 204)
+        self.my_file.refresh_from_db()
+        self.assertEqual(self.my_file.parent_folder_id, self.own_folder.id)
+
+    def test_folder_bulk_move_into_foreign_folder_is_refused(self):
+        resp = self.client.post('/api/v1/g_code_folders/bulk_move/',
+                                {'folder_ids': [self.own_folder.id], 'parent_folder': self.victim_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.own_folder.refresh_from_db()
+        self.assertIsNone(self.own_folder.parent_folder_id)
+
+    def test_bulk_move_to_root_still_works(self):
+        self.my_file.parent_folder = self.own_folder
+        self.my_file.save()
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': None},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 204)
+        self.my_file.refresh_from_db()
+        self.assertIsNone(self.my_file.parent_folder_id)

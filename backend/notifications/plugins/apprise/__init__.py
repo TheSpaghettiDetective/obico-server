@@ -49,10 +49,23 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
         # ...) carry an id or token where the host would be, and are never sent there:
         # a Telegram bot id such as 4012345678 also reads as the address 239.39.137.78.
         service = apprise.Apprise.instantiate(apprise_url)
-        if not any('{host}' in template for template in getattr(service, 'templates', ())):
+        if not service:
             return False
-        host = getattr(service, 'host', None)
-        return bool(host) and is_public_host(host) is False
+
+        hosts = []
+        if any('{host}' in template for template in getattr(service, 'templates', ())):
+            host = getattr(service, 'host', None)
+            if host:
+                hosts.append(host)
+        # Email services (mailto://, mailtos://) open an SMTP session to a server
+        # that can be named separately with ?smtp=, which is not the service host.
+        # mailto://user:pass@example.com?smtp=127.0.0.1 passes a {host} check on
+        # example.com while the SMTP session goes to 127.0.0.1, so check it too.
+        smtp_host = getattr(service, 'smtp_host', None)
+        if smtp_host:
+            hosts.append(smtp_host)
+
+        return any(is_public_host(host) is False for host in hosts)
 
     def get_apprise_url_from_config(self, config: Dict) -> str:
         if config and 'apprise_url' in config:

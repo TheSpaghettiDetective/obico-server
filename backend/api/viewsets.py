@@ -76,6 +76,19 @@ def filter_by_parent_folder(qs, request):
         raise ValidationError({'parent_folder': 'Must be a folder id, or "null" for the root folder.'})
 
 
+def validated_parent_folder_id(request):
+    # The destination folder for a bulk move must belong to the requesting user.
+    # Without this check a user can move their items under another account's
+    # folder id, which also surfaces that folder's name back to them through the
+    # nested parent_folder in later list/detail responses.
+    parent_folder = request.data.get('parent_folder') or None
+    if parent_folder is None:
+        return None
+    if not GCodeFolder.objects.filter(id=parent_folder, user=request.user).exists():
+        raise ValidationError({'parent_folder': 'Must be a folder id you own, or empty for the root folder.'})
+    return parent_folder
+
+
 class StandardResultsSetPagination(PageNumberPagination):
     page_size = 6
     page_size_query_param = 'page_size'
@@ -509,7 +522,7 @@ class GCodeFolderViewSet(viewsets.ModelViewSet):
     def bulk_move(self, request):
         folder_ids = request.data.get('folder_ids', [])
         self.get_queryset().filter(id__in=folder_ids).update(
-            parent_folder_id=request.data.get('parent_folder') or None)
+            parent_folder_id=validated_parent_folder_id(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class GCodeFileViewSet(viewsets.ModelViewSet):
@@ -584,7 +597,7 @@ class GCodeFileViewSet(viewsets.ModelViewSet):
     def bulk_move(self, request):
         file_ids = request.data.get('file_ids', [])
         self.get_queryset().filter(id__in=file_ids).update(
-            parent_folder_id=request.data.get('parent_folder') or None)
+            parent_folder_id=validated_parent_folder_id(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def create(self, request):

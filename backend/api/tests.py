@@ -11,7 +11,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from safedelete.models import *
 from django.contrib.sites.models import Site
 
-from app.models import GCodeFile, GCodeFolder, OneTimeVerificationCode, Printer, Print, User, SiteSyndicate
+from app.models import FirstLayerInspection, FirstLayerInspectionImage, GCodeFile, GCodeFolder, OneTimeVerificationCode, Printer, Print, User, SiteSyndicate
 from app.models.syndicate_models import Syndicate
 from api.octoprint_views import *
 from api.octoprint_messages import process_printer_status
@@ -932,6 +932,21 @@ class PrinterOwnershipTestCase(TestCase):
         self.assertEqual(self.printer.name, 'Renamed by agent')
         self.assertEqual(self.printer.current_print, own_print)
         self.assertEqual(self.printer.user, self.user)
+
+    def test_patch_inspection_image_cannot_move_it_to_another_users_inspection(self, *_):
+        own_inspection = FirstLayerInspection.objects.create(print=self.printer.current_print, score=0.5)
+        other_inspection = FirstLayerInspection.objects.create(print=self.other_print, score=0.5)
+        image = FirstLayerInspectionImage.objects.create(first_layer_inspection=own_inspection, image_url='own.jpg')
+        response = self.client.patch(
+            f'/api/v1/first_layer_inspection_images/{image.id}/',
+            {'first_layer_inspection': other_inspection.id, 'labels': 'good'},
+            content_type='application/json')
+
+        self.assertEqual(response.status_code, 200)
+        image.refresh_from_db()
+        self.assertEqual(image.first_layer_inspection, own_inspection)
+        self.assertEqual(image.labels, 'good')
+        self.assertFalse(other_inspection.firstlayerinspectionimage_set.exists())
 
     def test_printer_nested_in_a_print_has_no_auth_token(self, *_):
         data = PrinterSerializer(self.printer).data

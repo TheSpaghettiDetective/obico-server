@@ -91,6 +91,7 @@ class FirstLayerInspectionImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = FirstLayerInspectionImage
         fields = '__all__'
+        read_only_fields = ('first_layer_inspection',)
 
 
 class FirstLayerInspectionSerializer(serializers.ModelSerializer):

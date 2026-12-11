@@ -15,6 +15,7 @@ from notifications.plugin import (
     FailureAlertContext,
     PrinterNotificationContext,
     TestMessageContext,
+    UserContext,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -26,13 +27,19 @@ class WebhookException(Exception):
 class WebhookNotificationPlugin(BaseNotificationPlugin):
 
     def validate_config(self, data: Dict) -> Dict:
+        return self._validated_config(data, allow_private=False)
+
+    def validate_config_for_user(self, data: Dict, user: UserContext) -> Dict:
+        return self._validated_config(data, allow_private=user.is_superuser)
+
+    def _validated_config(self, data: Dict, allow_private: bool) -> Dict:
         if 'custom_webhook_URL' in data:
             custom_webhook_URL = data['custom_webhook_URL'].strip()
-            self._assert_safe_url(custom_webhook_URL)
+            self._assert_safe_url(custom_webhook_URL, allow_private=allow_private)
             return {'custom_webhook_URL': custom_webhook_URL}
         raise ValidationError('custom_webhook_URL is missing from config')
 
-    def _assert_safe_url(self, url: str, error=ValidationError) -> None:
+    def _assert_safe_url(self, url: str, error=ValidationError, allow_private: bool = False) -> None:
         from urllib.parse import urlparse
         from urllib3.util import parse_url as urllib3_parse_url
         parsed = urlparse(url)
@@ -55,8 +62,11 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
         public = is_public_host(connect_host)
         if public is None:
             raise error('Webhook URL hostname could not be resolved')
-        if not public:
-            raise error('Webhook URL must not point to a private or reserved address')
+        # The server's admin may point a webhook at their own network, such as Home
+        # Assistant on a self-hosted server. Nobody else may.
+        if not public and not allow_private:
+            raise error('Webhook URL must not point to a private or reserved address. '
+                        'Only the server\'s admin (superuser) account can use one.')
 
     def get_webhook_URL_from_config(self, config: Dict) -> str:
         if config and 'custom_webhook_URL' in config:
@@ -77,12 +87,13 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
         url: str,
         eventData: Dict,
         timeout: float = 5.0,
+        allow_private: bool = False,
     ) -> None:
 
         # Checked again here: the channel may have been saved before the check
         # existed, or its host name may now resolve somewhere else. Redirects are
         # not followed, because the address they lead to was never checked.
-        self._assert_safe_url(url, error=WebhookException)
+        self._assert_safe_url(url, error=WebhookException, allow_private=allow_private)
         headers = {'content-type': 'application/json'}
         response = requests.post(url, json=eventData, headers=headers, timeout=timeout, allow_redirects=False)
         if response.is_redirect:
@@ -131,6 +142,7 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
             self.execute_webhook(
                 url=webhook_URL,
                 eventData=data,
+                allow_private=context.user.is_superuser,
             )
         except:
             pass # Ignore errors on webhook failures
@@ -175,6 +187,7 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
             self.execute_webhook(
                 url=webhook_URL,
                 eventData=data,
+                allow_private=context.user.is_superuser,
             )
         except:
             pass # Ignore errors on webhook failures
@@ -191,6 +204,7 @@ class WebhookNotificationPlugin(BaseNotificationPlugin):
         self.execute_webhook(
             url=webhook_URL,
             eventData=data,
+            allow_private=context.user.is_superuser,
         )
 
 

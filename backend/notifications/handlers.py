@@ -121,6 +121,7 @@ class Handler(object):
             dh_balance=user.dh_balance,
             is_pro=user.is_pro,
             unsub_token=user.unsub_token,
+            is_superuser=user.is_superuser,
         )
 
     def feature_for_notification_type(self, notification_type: str) -> Optional[Feature]:

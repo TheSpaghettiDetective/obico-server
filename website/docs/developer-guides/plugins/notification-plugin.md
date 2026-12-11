@@ -73,6 +73,23 @@ This method is optional if your plugin doesn't need any configuration. This is r
 The Obico Server has already sanitized the form data against common attacks before passing it to this method.
 :::
 
+#### `validate_config_for_user` {#validate_config_for_user}
+
+Optional. This is what the Obico Server calls when the user saves the plugin's preference page. By default it calls [`validate_config`](#validate_config). Override it instead when the check depends on whose channel it is. For instance, the webhook and Apprise plugins let the server's admin use addresses on the server's own network, and refuse them for everyone else.
+
+##### Signature {#signature-validate-config-for-user}
+
+    def validate_config_for_user(self, data: Dict, user: UserContext) -> Dict:
+
+##### Parameters {#parameters-validate-config-for-user}
+
+- `data`: The same as for [`validate_config`](#validate_config).
+- `user`: [`UserContext`](#class-usercontext). The owner of the channel being saved.
+
+##### Return value {#return-value-validate-config-for-user}
+
+- The same as for [`validate_config`](#validate_config).
+
 ##### Exceptions {#exceptions}
 
 - `rest_framework.serializers.ValidationError`: Throw this exception if `data` failed in validation.
@@ -264,6 +281,7 @@ The method the Obico Server will call when the user press the "Test notification
 - `unsub_token`: `str`
 - `dh_balance`: `float`
 - `is_pro`: `bool`
+- `is_superuser`: `bool`. Whether the user is the server's admin account (a Django superuser).
 
 
 ### Class `PrinterContext` {#class-printercontext}

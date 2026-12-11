@@ -12,6 +12,7 @@ from notifications.plugin import (
     FailureAlertContext,
     PrinterNotificationContext,
     TestMessageContext,
+    UserContext,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -26,7 +27,16 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
     have to add code for each service one by one.
     """
 
+    PRIVATE_ADDRESS_REFUSED = ('apprise_url must not point to a private or reserved address. '
+                               'Only the server\'s admin (superuser) account can use one.')
+
     def validate_config(self, data: Dict) -> Dict:
+        return self._validated_config(data, allow_private=False)
+
+    def validate_config_for_user(self, data: Dict, user: UserContext) -> Dict:
+        return self._validated_config(data, allow_private=user.is_superuser)
+
+    def _validated_config(self, data: Dict, allow_private: bool) -> Dict:
         if 'apprise_url' not in data:
             raise ValidationError('apprise_url is missing from config')
 
@@ -37,8 +47,10 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
         # a silent no-op when a notification is later sent.
         if apprise_url and not apprise.Apprise().add(apprise_url):
             raise ValidationError('apprise_url is not a valid Apprise URL')
-        if apprise_url and self.points_inward(apprise_url):
-            raise ValidationError('apprise_url must not point to a private or reserved address')
+        # The server's admin may use a service on their own network, such as ntfy
+        # or Gotify on a self-hosted server. Nobody else may.
+        if apprise_url and not allow_private and self.points_inward(apprise_url):
+            raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
 
         return {'apprise_url': apprise_url}
 
@@ -87,6 +99,7 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
         title: str,
         body: str,
         img_url: Optional[str] = None,
+        allow_private: bool = False,
     ) -> None:
         apobj = apprise.Apprise()
         if not apobj.add(apprise_url):
@@ -94,8 +107,8 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
             return
         # Checked again here, for channels saved before the check existed and
         # host names that now resolve somewhere else.
-        if self.points_inward(apprise_url):
-            raise ValidationError('apprise_url must not point to a private or reserved address')
+        if not allow_private and self.points_inward(apprise_url):
+            raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
 
         # The title/body helpers on the base plugin emit <b>/<i>/<u> tags, so
         # tell Apprise to treat the body as HTML.
@@ -124,6 +137,7 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
             title=title,
             body=body,
             img_url=context.img_url,
+            allow_private=context.user.is_superuser,
         )
 
     def send_printer_notification(self, context: PrinterNotificationContext) -> None:
@@ -141,6 +155,7 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
             title=title,
             body=body,
             img_url=context.img_url,
+            allow_private=context.user.is_superuser,
         )
 
     def send_test_message(self, context: TestMessageContext) -> None:
@@ -152,6 +167,7 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
             apprise_url=apprise_url,
             title='Test Notification',
             body='It works!',
+            allow_private=context.user.is_superuser,
         )
 
 

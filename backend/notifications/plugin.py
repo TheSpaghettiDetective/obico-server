@@ -47,6 +47,9 @@ class UserContext:
     unsub_token: str
     dh_balance: float
     is_pro: bool
+    # The server's admin account (a Django superuser). On a self-hosted server
+    # it may send notifications to addresses on the server's own network.
+    is_superuser: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -87,6 +90,11 @@ class BaseNotificationPlugin(object):
         # Anything else could be picked up by another plugin after the
         # channel's type is changed.
         return {}
+
+    def validate_config_for_user(self, data: Dict, user: UserContext) -> Dict:
+        # What the server calls when someone saves a channel. Override it instead
+        # of validate_config when the check depends on whose channel it is.
+        return self.validate_config(data)
 
     def send_failure_alert(self, context: FailureAlertContext) -> None:
         raise NotImplementedError

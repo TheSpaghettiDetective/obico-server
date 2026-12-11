@@ -162,6 +162,58 @@ class NotificationAddressTestCase(TestCase):
         notify.assert_not_called()
         self.assertNotEqual(response.json().get('status'), 'sent')
 
+    # The server's admin (a superuser) may use addresses on the server's own network, such as
+    # Home Assistant or ntfy on a self-hosted server. Everyone else is refused, as above.
+
+    def make_admin(self):
+        self.user.is_superuser = True
+        self.user.save()
+
+    def test_the_refusal_says_only_the_admin_can_use_a_private_address(self, *_):
+        for name, key, url in (('webhook', 'custom_webhook_URL', 'http://192.168.1.100:8123/hook'),
+                               ('apprise', 'apprise_url', 'json://192.168.1.100:8123/hook')):
+            response = self.create(name, {key: url})
+            self.assertEqual(response.status_code, 400, name)
+            self.assertIn("Only the server's admin (superuser) account can use one.", json.dumps(response.json()), name)
+
+    @patch('notifications.plugins.webhook.requests.post')
+    def test_the_admin_can_send_a_webhook_to_a_private_address(self, post, *_):
+        post.return_value.is_redirect = False
+        self.make_admin()
+        for url in ('http://192.168.1.100:8123/hook', 'http://127.0.0.1:1880/', 'http://internal.example/'):
+            response = self.create('webhook', {'custom_webhook_URL': url})
+            self.assertEqual(response.status_code, 201, (url, response.content))
+            self.assertEqual(self.send_test(response.json()['id']).json().get('status'), 'sent', url)
+            self.assertEqual(post.call_args.args[0], url)
+            NotificationSetting.objects.filter(name='webhook').delete()
+        self.assertEqual(post.call_count, 3)
+
+    @patch('apprise.Apprise.notify')
+    def test_the_admin_can_send_through_apprise_to_a_private_address(self, notify, *_):
+        self.make_admin()
+        for url in ('json://192.168.1.100:8123/hook', 'ntfy://internal.example/topic'):
+            response = self.create('apprise', {'apprise_url': url})
+            self.assertEqual(response.status_code, 201, (url, response.content))
+            self.assertEqual(self.send_test(response.json()['id']).json().get('status'), 'sent', url)
+            NotificationSetting.objects.filter(name='apprise').delete()
+        self.assertEqual(notify.call_count, 2)
+
+    @patch('notifications.plugins.webhook.requests.post')
+    def test_a_private_address_stops_working_when_its_owner_is_no_longer_admin(self, post, *_):
+        post.return_value.is_redirect = False
+        self.make_admin()
+        setting = self.create('webhook', {'custom_webhook_URL': 'http://192.168.1.100:8123/hook'}).json()
+        self.user.is_superuser = False
+        self.user.save()
+        response = self.send_test(setting['id'])
+        post.assert_not_called()
+        self.assertNotEqual(response.json().get('status'), 'sent')
+
+    def test_admin_status_does_not_lift_the_other_address_checks(self, *_):
+        self.make_admin()
+        for url in ('ftp://192.168.1.100/hook', 'http://no-such-host.example/', 'http://127.0.0.1:9999\\@1.1.1.1/'):
+            self.assertEqual(self.create('webhook', {'custom_webhook_URL': url}).status_code, 400, url)
+
     # Requests that used to crash the endpoint with HTTP 500.
 
     def test_a_patch_without_a_type_does_not_crash(self, *_):

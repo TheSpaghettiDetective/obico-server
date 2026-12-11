@@ -359,8 +359,9 @@ class NotificationSettingSerializer(serializers.ModelSerializer):
             config = data['config'] if 'config' in data else (self.instance.config if self.instance else {})
             if any(value is not None and not isinstance(value, (str, int, float, bool)) for value in config.values()):
                 raise serializers.ValidationError({'config': 'Each setting must be text, a number, or true or false.'})
+            owner = self.instance.user if self.instance else self.context['request'].user
             try:
-                data['config'] = plugin.instance.validate_config(config)
+                data['config'] = plugin.instance.validate_config_for_user(config, handler.get_user_context(owner))
             except serializers.ValidationError as e:
                 raise serializers.ValidationError({'config': e.detail})
 

@@ -188,3 +188,65 @@ class AppriseSsrfGuardTestCase(TestCase):
 
     def test_json_to_loopback_is_inward(self):
         self.assertTrue(self.plugin.points_inward('json://127.0.0.1/path'))
+
+
+def notification_contexts(config, is_superuser):
+    """A failure alert and a print-done notification, for a channel with `config`
+    whose owner is or is not the server's admin."""
+    from notifications import notification_types
+    from notifications.plugin import (
+        FailureAlertContext, Feature, PrintContext, PrinterContext, PrinterNotificationContext, UserContext)
+    common = dict(
+        config=config,
+        user=UserContext(id=1, email='owner@example.invalid', syndicate_name='base', first_name='', last_name='',
+                         unsub_token='x', dh_balance=0, is_pro=True, is_superuser=is_superuser),
+        printer=PrinterContext(id=1, name='printer', pause_on_failure=False, watching_enabled=True),
+        print=PrintContext(id=1, filename='a.gcode', started_at=None, ended_at=None, alerted_at=None, alert_overwrite=''),
+        extra_context={},
+        img_url='',
+    )
+    return (
+        FailureAlertContext(is_warning=False, print_paused=False, **common),
+        PrinterNotificationContext(feature=Feature.notify_on_print_done, notification_type=notification_types.PrintDone, **common),
+    )
+
+
+class PrivateAddressForAdminTestCase(TestCase):
+    """Failure alerts and print notifications, not only test messages, reach a private
+    address when the channel's owner is the server's admin, and only then."""
+
+    @patch('notifications.plugins.webhook.requests.post')
+    def test_webhook(self, post):
+        from notifications.plugins.webhook import WebhookNotificationPlugin
+        post.return_value.is_redirect = False
+        plugin = WebhookNotificationPlugin()
+        config = {'custom_webhook_URL': 'http://192.168.1.100:8123/hook'}
+
+        # The webhook plugin drops a failed send silently, so the sign is that nothing was posted.
+        failure_alert, print_done = notification_contexts(config, is_superuser=False)
+        plugin.send_failure_alert(failure_alert)
+        plugin.send_printer_notification(print_done)
+        post.assert_not_called()
+
+        failure_alert, print_done = notification_contexts(config, is_superuser=True)
+        plugin.send_failure_alert(failure_alert)
+        plugin.send_printer_notification(print_done)
+        self.assertEqual(post.call_count, 2)
+
+    @patch('apprise.Apprise.notify')
+    def test_apprise(self, notify):
+        from notifications.plugins.apprise import AppriseNotificationPlugin
+        plugin = AppriseNotificationPlugin()
+        config = {'apprise_url': 'json://192.168.1.100:8123/hook'}
+
+        failure_alert, print_done = notification_contexts(config, is_superuser=False)
+        with self.assertRaises(ValidationError):
+            plugin.send_failure_alert(failure_alert)
+        with self.assertRaises(ValidationError):
+            plugin.send_printer_notification(print_done)
+        notify.assert_not_called()
+
+        failure_alert, print_done = notification_contexts(config, is_superuser=True)
+        plugin.send_failure_alert(failure_alert)
+        plugin.send_printer_notification(print_done)
+        self.assertEqual(notify.call_count, 2)

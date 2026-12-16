@@ -224,7 +224,7 @@ import DatePickerModal from '@src/components/DatePickerModal.vue'
 import { getLocalPref, setLocalPref } from '@src/lib/pref'
 import { DonutChart } from '@src/lib/charts/donut-chart'
 import { BarChart, xAxisLabelsFormat } from '@src/lib/charts/bar-chart'
-import { queryBuilder, getDateTo, getRecommendedGrouping } from '@src/lib/time-period-filtering'
+import { queryBuilder, getDateTo, getRecommendedGrouping, browserTimeZone } from '@src/lib/time-period-filtering'
 import HelpWidget from '@src/components/HelpWidget.vue'
 import { humanizedDuration, humanizedFilamentUsage } from '@src/lib/formatters'
 import { fetchPrintStats } from '@src/lib/printStats'
@@ -318,7 +318,7 @@ export default {
     },
     defaultStatsParams() {
       return {
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: browserTimeZone(),
         from_date: moment(this.user.date_joined).format(DateParamFormat),
         to_date: moment(new Date()).format(DateParamFormat),
         group_by: this.getActiveGrouping(),

@@ -187,7 +187,7 @@
   "Sign in with your fingerprint, face or device PIN instead of a password.": "비밀번호 대신 지문, 얼굴 또는 기기 PIN으로 로그인하세요.",
   "Create": "만들다",
   "Don't ask again": "다시 묻지 않기",
-  "Something went wrong on our side": "저희 쪽에서 문제가 발생했습니다",
+  "Something went wrong in Obico": "Obico에서 문제가 발생했습니다",
   "Are you sure?": "정말이에요?",
   "Delete {name} printer? This action can not be undone.": "{{name}} 프린터를 삭제하시겠습니까? 이 작업은 실행 취소할 수 없습니다.",
   "Yes": "예",

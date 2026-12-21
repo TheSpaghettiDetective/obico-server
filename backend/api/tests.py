@@ -1252,3 +1252,58 @@ class BulkMoveParentFolderOwnershipTestCase(TestCase):
         self.assertEqual(resp.status_code, 204)
         self.my_file.refresh_from_db()
         self.assertIsNone(self.my_file.parent_folder_id)
+
+
+class DisabledAccountTokenTestCase(TestCase):
+    """A printer's token stops working once its owner's account is disabled
+    (User.is_active False), the same as a wrong token."""
+
+    def setUp(self):
+        self.user = User.objects.create(email='disabled-token@example.invalid', syndicate=setup_syndicate())
+        self.printer = Printer.objects.create(user=self.user, name='p', auth_token='disabled-account-test-token')
+
+    def disable(self):
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+
+    def printer_api_status(self):
+        return Client().get('/api/v1/octo/printer/', HTTP_AUTHORIZATION=f'Token {self.printer.auth_token}').status_code
+
+    def test_printer_api(self):
+        self.assertEqual(self.printer_api_status(), 200)
+        self.disable()
+        self.assertEqual(self.printer_api_status(), 401)
+
+    def test_websockets_with_the_printer_token(self):
+        from django.contrib.auth.models import AnonymousUser
+        from api.consumers import JanusWebConsumer, OctoPrintConsumer, WebConsumer
+
+        def plugin():
+            consumer = OctoPrintConsumer()
+            consumer.scope = {'headers': [(b'authorization', f'bearer {self.printer.auth_token}'.encode())]}
+            return consumer
+
+        def by_token(cls):
+            consumer = cls()
+            consumer.scope = {'url_route': {'kwargs': {'token': self.printer.auth_token, 'printer_id': str(self.printer.id)}},
+                              'user': AnonymousUser(), 'headers': []}
+            return consumer
+
+        consumers = [plugin(), by_token(WebConsumer), by_token(JanusWebConsumer)]
+        for consumer in consumers:
+            self.assertEqual(consumer.get_printer(), self.printer, type(consumer).__name__)
+        self.disable()
+        for consumer in consumers:
+            with self.assertRaises(Printer.DoesNotExist, msg=type(consumer).__name__):
+                consumer.get_printer()
+
+    def test_share_link(self):
+        from app.models import SharedResource
+        from api.consumers import get_shared_printer
+        SharedResource.objects.create(printer=self.printer, share_token='disabled-account-share-token')
+        self.assertEqual(get_shared_printer('disabled-account-share-token'), self.printer)
+        self.assertEqual(Client().get('/printers/share_token/disabled-account-share-token/').status_code, 200)
+        self.disable()
+        with self.assertRaises(Printer.DoesNotExist):
+            get_shared_printer('disabled-account-share-token')
+        self.assertEqual(Client().get('/printers/share_token/disabled-account-share-token/').status_code, 404)

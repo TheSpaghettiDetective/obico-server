@@ -12,7 +12,8 @@ from app.models import Printer
 class PrinterAuthentication(TokenAuthentication):
     def authenticate_credentials(self, key, request=None):
         try:
-            printer = Printer.objects.select_related('user').get(auth_token=key)
+            # A disabled account's printer token is refused like a wrong one.
+            printer = Printer.objects.select_related('user').get(auth_token=key, user__is_active=True)
         except ObjectDoesNotExist:
             raise AuthenticationFailed({'error': 'Invalid or Inactive Token', 'is_authenticated': False})
 

@@ -599,6 +599,16 @@ class TunnelDomainTestCase(TestCase):
         self.app_tunnel.delete()
         self.assertEqual(self.usage(cookie, host=new_app_host).status_code, 401)
 
+    def test_an_app_password_stops_working_when_the_account_is_disabled(self):
+        import base64
+        auth = base64.b64encode(f'{self.app_tunnel.basicauth_username}:{self.app_tunnel.plain_basicauth_password}'.encode()).decode()
+        for host in (f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}', f'{self.app_tunnel.subdomain_code}.tun.example'):
+            self.assertEqual(self.usage(host=host, HTTP_AUTHORIZATION=f'Basic {auth}').status_code, 200, host)
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+        for host in (f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}', f'{self.app_tunnel.subdomain_code}.tun.example'):
+            self.assertEqual(self.usage(host=host, HTTP_AUTHORIZATION=f'Basic {auth}').status_code, 401, host)
+
     def test_apps_keep_using_old_addresses(self):
         import base64
         app_host = f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}'

@@ -599,12 +599,20 @@ SYNDICATE_MISMATCH = os.environ.get('SYNDICATE_MISMATCH', 'log')
 # and an HMAC of it under RELAY_SECRETS' first secret (coturn's
 # use-auth-secret); the relay has the same secrets. A second secret exists only
 # during a rotation: add the new secret to the relay, put it first here, wait
-# out RELAY_CREDENTIAL_SECS, then remove the old one in both places.
+# out RELAY_CREDENTIAL_SECS, then remove the old one in both places. Printers
+# keep a credential signed with the old secret until their plugin restarts, so
+# removing it breaks their relay video until then.
 RELAY_HOST = os.environ.get('RELAY_HOST') or None
 RELAY_SECRETS = [s for s in os.environ.get('RELAY_SECRETS', '').split(',') if s]
-# One lifetime for printers and viewers. Printers renew 24 hours before the
-# expiry and restart their video to do it, and released plugins keep that
-# window forever, so the lifetime has to stay well above a day.
+# Viewers (web page, app, shared link) get a fresh credential with every
+# printer response, so a short lifetime costs them nothing.
 RELAY_CREDENTIAL_SECS = 7 * 24 * 3600
+# A printer's credential does not expire in practice. Janus reads it only at
+# startup, and renewing it meant restarting video on a running printer, which
+# failed on real printers (MOONRAKER-OBICO-VW). The printer gets a new one each
+# time its plugin starts. The response gives no expiry, so plugins that would
+# renew a day before it (OctoPrint-Obico 2.7.5, moonraker-obico 2.2.7, 2.2.8)
+# never do. Ten years keeps the time in the username below 2038.
+RELAY_PRINTER_CREDENTIAL_SECS = 10 * 365 * 24 * 3600
 if RELAY_HOST and not RELAY_SECRETS:
     raise ImproperlyConfigured('RELAY_HOST is set without RELAY_SECRETS')

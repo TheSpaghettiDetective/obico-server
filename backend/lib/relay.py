@@ -29,18 +29,18 @@ def printer_urls(host):
     return [f'turn:{host}:80?transport=tcp']
 
 
-def _ice_servers(urls_for_host, name):
+def _ice_servers(urls_for_host, name, lifetime, give_expiry=True):
     servers = [{'urls': STUN_URLS}]
     expires_at = None
     if settings.RELAY_HOST:
-        expires_at = int(time.time()) + settings.RELAY_CREDENTIAL_SECS
+        expires_at = int(time.time()) + lifetime
         username = f'{expires_at}:{name}'
         servers.append({
             'urls': urls_for_host(settings.RELAY_HOST),
             'username': username,
             'credential': credential_password(username, settings.RELAY_SECRETS[0]),
         })
-    return {'ice_servers': servers, 'expires_at': expires_at}
+    return {'ice_servers': servers, 'expires_at': expires_at if give_expiry else None}
 
 
 # The relay limits allocations per username, so each printer gets its own
@@ -48,12 +48,14 @@ def _ice_servers(urls_for_host, name):
 # viewers of its shared link.
 
 def for_printer(printer):
-    return _ice_servers(printer_urls, f'p{printer.id}')
+    # No expiry in the response: plugins renew only when there is one. See
+    # RELAY_PRINTER_CREDENTIAL_SECS in config/settings.py.
+    return _ice_servers(printer_urls, f'p{printer.id}', settings.RELAY_PRINTER_CREDENTIAL_SECS, give_expiry=False)
 
 
 def for_viewer(printer):
-    return _ice_servers(viewer_urls, f'v{printer.id}')
+    return _ice_servers(viewer_urls, f'v{printer.id}', settings.RELAY_CREDENTIAL_SECS)
 
 
 def for_shared_viewer(printer):
-    return _ice_servers(viewer_urls, f's{printer.id}')
+    return _ice_servers(viewer_urls, f's{printer.id}', settings.RELAY_CREDENTIAL_SECS)

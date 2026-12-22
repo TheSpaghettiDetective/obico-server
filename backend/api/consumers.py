@@ -112,6 +112,7 @@ class WebConsumer(JsonWebsocketConsumer):
         if 'token' in self.scope['url_route']['kwargs']:
             return Printer.objects.get(
                 auth_token=self.scope['url_route']['kwargs']['token'],
+                user__is_active=True,
             )
 
         if not self.scope['user'].is_authenticated:
@@ -191,7 +192,8 @@ class WebConsumer(JsonWebsocketConsumer):
 
 def get_shared_printer(share_token):
     # The same lookup as the share page (web_views.printer_shared): an active printer whose owner is on a paid plan
-    return Printer.objects.get(sharedresource__share_token=share_token, user__is_pro=True)
+    # and has not been disabled
+    return Printer.objects.get(sharedresource__share_token=share_token, user__is_pro=True, user__is_active=True)
 
 
 class SharedWebConsumer(WebConsumer):
@@ -232,7 +234,8 @@ class OctoPrintConsumer(WebsocketConsumer):
                 token_name, token_key = v.decode().split()
                 if token_name == 'bearer':
                     return Printer.objects.select_related('user').get(
-                        auth_token=token_key
+                        auth_token=token_key,
+                        user__is_active=True,
                     )
 
         raise Exception('missing auth header')
@@ -359,6 +362,7 @@ class JanusWebConsumer(WebsocketConsumer):
         if 'token' in self.scope['url_route']['kwargs']:
             return Printer.objects.get(
                 auth_token=self.scope['url_route']['kwargs']['token'],
+                user__is_active=True,
             )
 
         # Mobileraker wants to use tunnel credential to connect janus websocket

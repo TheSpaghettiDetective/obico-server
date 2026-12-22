@@ -134,7 +134,7 @@ def resume_print(request, pk):
 
 @xframe_options_exempt
 def printer_shared(request, share_token=None):
-    printer = get_object_or_404(Printer, sharedresource__share_token=share_token, user__is_pro=True)
+    printer = get_object_or_404(Printer, sharedresource__share_token=share_token, user__is_pro=True, user__is_active=True)
 
     return render(request, 'printer_shared.html', {'share_token': share_token})
 

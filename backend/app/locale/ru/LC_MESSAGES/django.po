@@ -301,12 +301,8 @@ msgstr "Пароль"
 
 #: app/templates/account/login.html:43
 #: app/templates/mobile/account/login.html:42
-#, fuzzy
-#| msgid "This email was previously signed up using either Google or Facebook."
-msgid "This email was previously signed up using Google."
-msgstr ""
-"Этот адрес электронной почты ранее был зарегистрирован с использованием "
-"Google или Facebook."
+msgid "This email was signed up without a password."
+msgstr "Этот адрес электронной почты был зарегистрирован без пароля."
 
 #: app/templates/account/login.html:45
 #: app/templates/mobile/account/login.html:44
@@ -369,14 +365,8 @@ msgstr ""
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111
-#, fuzzy
-#| msgid ""
-#| "Even if you previously signed up an account using Google or Facebook, you "
-#| "can still"
-msgid "Even if you previously signed up an account using Google, you can still"
-msgstr ""
-"Даже если вы ранее зарегистрировали аккаунт через Google или Facebook, вы "
-"все равно можете."
+msgid "Even if you signed up without a password, you can still"
+msgstr "Даже если вы зарегистрировались без пароля, вы все равно можете"
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111

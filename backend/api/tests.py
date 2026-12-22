@@ -11,7 +11,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from safedelete.models import *
 from django.contrib.sites.models import Site
 
-from app.models import GCodeFile, GCodeFolder, OneTimeVerificationCode, Printer, Print, User, SiteSyndicate
+from app.models import FirstLayerInspection, FirstLayerInspectionImage, GCodeFile, GCodeFolder, OneTimeVerificationCode, Printer, Print, User, SiteSyndicate
 from app.models.syndicate_models import Syndicate
 from api.octoprint_views import *
 from api.octoprint_messages import process_printer_status
@@ -933,6 +933,21 @@ class PrinterOwnershipTestCase(TestCase):
         self.assertEqual(self.printer.current_print, own_print)
         self.assertEqual(self.printer.user, self.user)
 
+    def test_patch_inspection_image_cannot_move_it_to_another_users_inspection(self, *_):
+        own_inspection = FirstLayerInspection.objects.create(print=self.printer.current_print, score=0.5)
+        other_inspection = FirstLayerInspection.objects.create(print=self.other_print, score=0.5)
+        image = FirstLayerInspectionImage.objects.create(first_layer_inspection=own_inspection, image_url='own.jpg')
+        response = self.client.patch(
+            f'/api/v1/first_layer_inspection_images/{image.id}/',
+            {'first_layer_inspection': other_inspection.id, 'labels': 'good'},
+            content_type='application/json')
+
+        self.assertEqual(response.status_code, 200)
+        image.refresh_from_db()
+        self.assertEqual(image.first_layer_inspection, own_inspection)
+        self.assertEqual(image.labels, 'good')
+        self.assertFalse(other_inspection.firstlayerinspectionimage_set.exists())
+
     def test_printer_nested_in_a_print_has_no_auth_token(self, *_):
         data = PrinterSerializer(self.printer).data
 
@@ -1153,3 +1168,142 @@ class PrinterEventPostTestCase(TestCase):
         self.assertTrue(self.post('true', as_json=True))
         self.assertFalse(self.post(False, as_json=True))
         self.assertFalse(self.post(None, as_json=True))
+
+
+@override_settings(SITE_ID=1)
+class PredictionJsonTestCase(TestCase):
+    def setUp(self):
+        (_, self.printer, self.client) = init_data()
+        self.print = self.printer.current_print
+        self.print.prediction_json_url = 'https://storage.example/p.json'
+        self.print.save()
+
+    @patch('api.viewsets.requests.get')
+    def test_frame_without_prediction_shows_as_zero(self, requests_get):
+        # compile_timelapse writes {} for a frame whose prediction file was
+        # missing or empty; the graph must still load.
+        requests_get.return_value = MagicMock(
+            status_code=200,
+            headers={},
+            json=MagicMock(return_value=[
+                {'fields': {'normalized_p': 0.4}},
+                {},
+                {'fields': {'normalized_p': 0.6}},
+            ]),
+        )
+
+        resp = self.client.get(f'/api/v1/prints/{self.print.id}/prediction_json/')
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            [p['fields']['normalized_p'] for p in resp.json()],
+            [0.4, 0.0, 0.6])
+
+
+@override_settings(SITE_ID=1)
+class BulkMoveParentFolderOwnershipTestCase(TestCase):
+    """bulk_move must refuse a destination folder that belongs to another user,
+    so a caller cannot file items under a foreign folder (which would also leak
+    that folder's name back through the nested parent_folder)."""
+
+    def setUp(self):
+        syndicate = setup_syndicate()
+        self.attacker = User.objects.create(email='mover@tsd.com', syndicate=syndicate)
+        self.victim = User.objects.create(email='owner@tsd.com', syndicate=syndicate)
+        self.victim_folder = GCodeFolder.objects.create(
+            user=self.victim, name='Victim folder', safe_name='victim-folder')
+        self.own_folder = GCodeFolder.objects.create(
+            user=self.attacker, name='My folder', safe_name='my-folder')
+        self.my_file = GCodeFile.objects.create(
+            user=self.attacker, filename='mine.gcode', safe_filename='mine.gcode', num_bytes=1)
+        self.client = Client()
+        self.client.force_login(self.attacker)
+
+    def test_file_bulk_move_into_foreign_folder_is_refused(self):
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': self.victim_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.my_file.refresh_from_db()
+        self.assertIsNone(self.my_file.parent_folder_id)
+
+    def test_file_bulk_move_into_own_folder_works(self):
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': self.own_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 204)
+        self.my_file.refresh_from_db()
+        self.assertEqual(self.my_file.parent_folder_id, self.own_folder.id)
+
+    def test_folder_bulk_move_into_foreign_folder_is_refused(self):
+        resp = self.client.post('/api/v1/g_code_folders/bulk_move/',
+                                {'folder_ids': [self.own_folder.id], 'parent_folder': self.victim_folder.id},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.own_folder.refresh_from_db()
+        self.assertIsNone(self.own_folder.parent_folder_id)
+
+    def test_bulk_move_to_root_still_works(self):
+        self.my_file.parent_folder = self.own_folder
+        self.my_file.save()
+        resp = self.client.post('/api/v1/g_code_files/bulk_move/',
+                                {'file_ids': [self.my_file.id], 'parent_folder': None},
+                                content_type='application/json')
+        self.assertEqual(resp.status_code, 204)
+        self.my_file.refresh_from_db()
+        self.assertIsNone(self.my_file.parent_folder_id)
+
+
+class DisabledAccountTokenTestCase(TestCase):
+    """A printer's token stops working once its owner's account is disabled
+    (User.is_active False), the same as a wrong token."""
+
+    def setUp(self):
+        self.user = User.objects.create(email='disabled-token@example.invalid', syndicate=setup_syndicate())
+        self.printer = Printer.objects.create(user=self.user, name='p', auth_token='disabled-account-test-token')
+
+    def disable(self):
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+
+    def printer_api_status(self):
+        return Client().get('/api/v1/octo/printer/', HTTP_AUTHORIZATION=f'Token {self.printer.auth_token}').status_code
+
+    def test_printer_api(self):
+        self.assertEqual(self.printer_api_status(), 200)
+        self.disable()
+        self.assertEqual(self.printer_api_status(), 401)
+
+    def test_websockets_with_the_printer_token(self):
+        from django.contrib.auth.models import AnonymousUser
+        from api.consumers import JanusWebConsumer, OctoPrintConsumer, WebConsumer
+
+        def plugin():
+            consumer = OctoPrintConsumer()
+            consumer.scope = {'headers': [(b'authorization', f'bearer {self.printer.auth_token}'.encode())]}
+            return consumer
+
+        def by_token(cls):
+            consumer = cls()
+            consumer.scope = {'url_route': {'kwargs': {'token': self.printer.auth_token, 'printer_id': str(self.printer.id)}},
+                              'user': AnonymousUser(), 'headers': []}
+            return consumer
+
+        consumers = [plugin(), by_token(WebConsumer), by_token(JanusWebConsumer)]
+        for consumer in consumers:
+            self.assertEqual(consumer.get_printer(), self.printer, type(consumer).__name__)
+        self.disable()
+        for consumer in consumers:
+            with self.assertRaises(Printer.DoesNotExist, msg=type(consumer).__name__):
+                consumer.get_printer()
+
+    def test_share_link(self):
+        from app.models import SharedResource
+        from api.consumers import get_shared_printer
+        SharedResource.objects.create(printer=self.printer, share_token='disabled-account-share-token')
+        self.assertEqual(get_shared_printer('disabled-account-share-token'), self.printer)
+        self.assertEqual(Client().get('/printers/share_token/disabled-account-share-token/').status_code, 200)
+        self.disable()
+        with self.assertRaises(Printer.DoesNotExist):
+            get_shared_printer('disabled-account-share-token')
+        self.assertEqual(Client().get('/printers/share_token/disabled-account-share-token/').status_code, 404)

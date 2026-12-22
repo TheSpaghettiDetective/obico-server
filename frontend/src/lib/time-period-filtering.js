@@ -2,11 +2,15 @@ import moment from 'moment'
 
 const DateParamFormat = 'YYYY-MM-DD'
 
+// Some browsers (seen: Avast Secure Browser 139) report no time zone, and the
+// server can't count prints by day without one. Count them in UTC then.
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
 export const queryBuilder = (filterValue, customDateFrom, customDateTo, user) => {
   return {
     from_date: getDateFrom(filterValue, customDateFrom, user).format(DateParamFormat),
     to_date: getDateTo(filterValue, customDateTo).format(DateParamFormat),
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: browserTimeZone(),
   }
 }
 

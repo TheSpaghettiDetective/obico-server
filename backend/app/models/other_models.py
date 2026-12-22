@@ -208,6 +208,15 @@ class Printer(SafeDeleteModel):
         return printer_cur_state and printer_cur_state.get('flags', {}).get('printing', False)
 
     def update_current_print(self, current_print_ts, g_code_file_id, filename):
+        # The status message names the G-code file by its database id, and that id
+        # comes straight from the agent. Only link a file that belongs to this
+        # printer's owner. Otherwise a user could point their own printer at
+        # another account's file id and read it back (with its signed download
+        # URL) from their own GET /api/v1/prints/ response.
+        if g_code_file_id is not None and not GCodeFile.objects.filter(
+                id=g_code_file_id, user_id=self.user_id).exists():
+            g_code_file_id = None
+
         # current_print_ts == -1 => Not printing in OctoPrint or Moonraker
         if current_print_ts == -1:
             if self.current_print:

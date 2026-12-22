@@ -213,7 +213,7 @@ import PrintHistoryItem from '@src/components/prints/PrintHistoryItem.vue'
 import DatePickerModal from '@src/components/DatePickerModal.vue'
 import { user } from '@src/lib/page-context'
 import HelpWidget from '@src/components/HelpWidget.vue'
-import { queryBuilder } from '@src/lib/time-period-filtering'
+import { queryBuilder, browserTimeZone } from '@src/lib/time-period-filtering'
 import { humanizedFilamentUsage, humanizedDuration } from '@src/lib/formatters'
 import i18n from '@src/i18n/i18n.js'
 const PAGE_SIZE = 24
@@ -316,7 +316,7 @@ export default {
     },
     defaultStatsParams() {
       return {
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: browserTimeZone(),
         from_date: moment(this.user.date_joined).format(DateParamFormat),
         to_date: moment(new Date()).format(DateParamFormat),
         group_by: 'year',

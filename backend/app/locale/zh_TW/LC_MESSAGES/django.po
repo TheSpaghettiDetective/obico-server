@@ -294,10 +294,8 @@ msgstr "密碼"
 
 #: app/templates/account/login.html:43
 #: app/templates/mobile/account/login.html:42
-#, fuzzy
-#| msgid "This email was previously signed up using either Google or Facebook."
-msgid "This email was previously signed up using Google."
-msgstr "此電子郵件之前已使用 Google 或 Facebook 註冊。"
+msgid "This email was signed up without a password."
+msgstr "此電子郵件註冊時沒有設定密碼。"
 
 #: app/templates/account/login.html:45
 #: app/templates/mobile/account/login.html:44
@@ -358,12 +356,8 @@ msgstr ""
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111
-#, fuzzy
-#| msgid ""
-#| "Even if you previously signed up an account using Google or Facebook, you "
-#| "can still"
-msgid "Even if you previously signed up an account using Google, you can still"
-msgstr "即使您之前使用 Google 或 Facebook 註冊了帳戶，您仍然可以"
+msgid "Even if you signed up without a password, you can still"
+msgstr "即使您註冊時沒有設定密碼，您仍然可以"
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111

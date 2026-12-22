@@ -298,11 +298,8 @@ msgstr "Password"
 
 #: app/templates/account/login.html:43
 #: app/templates/mobile/account/login.html:42
-#, fuzzy
-#| msgid "This email was previously signed up using either Google or Facebook."
-msgid "This email was previously signed up using Google."
-msgstr ""
-"Questa email è stata precedentemente registrata tramite Google o Facebook."
+msgid "This email was signed up without a password."
+msgstr "Questa email è stata registrata senza password."
 
 #: app/templates/account/login.html:45
 #: app/templates/mobile/account/login.html:44
@@ -365,14 +362,8 @@ msgstr ""
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111
-#, fuzzy
-#| msgid ""
-#| "Even if you previously signed up an account using Google or Facebook, you "
-#| "can still"
-msgid "Even if you previously signed up an account using Google, you can still"
-msgstr ""
-"Anche se in precedenza hai registrato un account usando Google o Facebook, "
-"puoi comunque"
+msgid "Even if you signed up without a password, you can still"
+msgstr "Anche se ti sei registrato senza password, puoi comunque"
 
 #: app/templates/account/login.html:112
 #: app/templates/mobile/account/login.html:111

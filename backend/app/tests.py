@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
-from unittest.mock import ANY, patch, PropertyMock
+from unittest.mock import ANY, MagicMock, patch, PropertyMock
 from packaging.version import InvalidVersion
 from requests import Response
 from requests.exceptions import HTTPError
@@ -18,8 +18,8 @@ from allauth.core import context
 from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 
-from app.accounts import SyndicateSpecificAccountAdapter, users_by_email
-from app.forms import SyndicateSpecificResetPasswordForm
+from app.accounts import SocialAccountAdapter, SyndicateSpecificAccountAdapter, users_by_email
+from app.forms import SocialAccountAwareLoginForm, SyndicateSpecificResetPasswordForm
 from app.models import GCodeFile, MobileDevice, NotificationSetting, Print, Printer, PrinterEvent, User, SiteSyndicate
 from app.models.syndicate_models import Syndicate
 from app.views.tunnelv2_views import is_plugin_version_supported
@@ -599,6 +599,16 @@ class TunnelDomainTestCase(TestCase):
         self.app_tunnel.delete()
         self.assertEqual(self.usage(cookie, host=new_app_host).status_code, 401)
 
+    def test_an_app_password_stops_working_when_the_account_is_disabled(self):
+        import base64
+        auth = base64.b64encode(f'{self.app_tunnel.basicauth_username}:{self.app_tunnel.plain_basicauth_password}'.encode()).decode()
+        for host in (f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}', f'{self.app_tunnel.subdomain_code}.tun.example'):
+            self.assertEqual(self.usage(host=host, HTTP_AUTHORIZATION=f'Basic {auth}').status_code, 200, host)
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+        for host in (f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}', f'{self.app_tunnel.subdomain_code}.tun.example'):
+            self.assertEqual(self.usage(host=host, HTTP_AUTHORIZATION=f'Basic {auth}').status_code, 401, host)
+
     def test_apps_keep_using_old_addresses(self):
         import base64
         app_host = f'{self.app_tunnel.subdomain_code}.tunnels.{self.site_domain}'
@@ -751,6 +761,11 @@ class EmailLookupBySyndicateTestCase(TestCase):
         self.other, _ = Syndicate.objects.get_or_create(id=2, defaults={'name': 'yumi'})
         self.site, _ = Site.objects.get_or_create(domain='testserver', defaults={'name': 'testserver'})
         SiteSyndicate.objects.update_or_create(site=self.site, defaults={'syndicate': self.base})
+        # allauth looks the site up by host when it checks a password, and
+        # Django keeps what it finds. The site goes when the test's database
+        # does, so a later test's "testserver" request would get a site that
+        # no longer exists.
+        self.addCleanup(Site.objects.clear_cache)
 
     def user(self, email, syndicate, password=None):
         user = User.objects.create(email=email, username=f'{email}_{syndicate.id}', syndicate=syndicate)
@@ -828,6 +843,51 @@ class EmailLookupBySyndicateTestCase(TestCase):
         self.user('a@example.com', self.base, password='base horse')
         self.assertTrue(self.reauthenticate(user, 'correct horse', HTTP_X_OBICO_SYNDICATE='yumi'))
         self.assertFalse(self.reauthenticate(user, 'base horse', HTTP_X_OBICO_SYNDICATE='yumi'))
+
+    def test_an_account_made_by_google_sign_in_has_no_password(self):
+        request = RequestFactory().get('/')
+        request.site = self.site
+        request.user = AnonymousUser()
+        sociallogin = MagicMock(is_existing=False)
+        sociallogin.account.extra_data = {'email': 'New@Example.com'}
+
+        SocialAccountAdapter().pre_social_login(request, sociallogin)
+
+        user = User.objects.get(email='new@example.com', syndicate=self.base)
+        self.assertFalse(user.has_usable_password())
+        sociallogin.connect.assert_called_once_with(request, user)
+
+    def signs_in_with_no_password_yet(self, email, password):
+        request = RequestFactory().post('/accounts/login/')
+        request.site = self.site
+        request.user = AnonymousUser()
+        request.session = {}
+        form = SocialAccountAwareLoginForm(data={'login': email, 'password': password}, request=request)
+        with context.request_context(request):
+            self.assertFalse(form.is_valid())
+        return form.no_password_yet
+
+    def test_sign_in_page_tells_a_google_account_without_a_password_to_reset_it(self):
+        google = self.user('google-only@example.com', self.base)
+        google.socialaccount_set.create(provider='google', uid='google-only')
+        both = self.user('google-and-password@example.com', self.base, password='correct horse')
+        both.socialaccount_set.create(provider='google', uid='google-and-password')
+
+        self.assertTrue(self.signs_in_with_no_password_yet('Google-Only@example.com', 'a guess'))
+        self.assertFalse(self.signs_in_with_no_password_yet('google-and-password@example.com', 'a guess'))
+
+    def test_both_sign_in_pages_show_the_hint_in_the_page_language(self):
+        google = self.user('google-only@example.com', self.base)
+        google.socialaccount_set.create(provider='google', uid='google-only')
+
+        for page in ('/accounts/login/', '/mobile/auth/login/'):
+            english = Client().post(page, {'login': 'google-only@example.com', 'password': 'a guess'})
+            self.assertContains(english, 'This email was signed up without a password.')
+            self.assertContains(english, 'Even if you signed up without a password, you can still')
+            french = Client().post(page, {'login': 'google-only@example.com', 'password': 'a guess'},
+                                   HTTP_ACCEPT_LANGUAGE='fr')
+            self.assertContains(french, 'Cet e-mail a été enregistré sans mot de passe.')
+            self.assertContains(french, 'Même si vous vous êtes inscrit sans mot de passe, vous pouvez toujours')
 
     def test_an_address_that_only_upper_cases_the_same_is_another_address(self):
         # The upper case of "ı" (dotless i) is "I", so the database's
@@ -1358,3 +1418,42 @@ class PasswordChangeAndSetTestCase(TestCase):
         self.assertContains(response, 'This password is entirely numeric.')
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
+
+
+class CurrentPrintFileOwnershipTestCase(TestCase):
+    """A printer's status names a G-code file by its database id. The server must
+    not link a file that belongs to another user, or that file (and its signed
+    download URL) would surface in the attacker's own /api/v1/prints/ response."""
+
+    def setUp(self):
+        syndicate, _ = Syndicate.objects.get_or_create(id=1, defaults={'name': 'test'})
+        self.victim = User.objects.create(email='owner@test.com', syndicate=syndicate)
+        self.attacker = User.objects.create(email='intruder@test.com', syndicate=syndicate)
+        self.victim_file = GCodeFile.objects.create(
+            user=self.victim, filename='secret.gcode', safe_filename='secret.gcode',
+            url='/media/secret.gcode', num_bytes=10)
+        self.own_file = GCodeFile.objects.create(
+            user=self.attacker, filename='mine.gcode', safe_filename='mine.gcode',
+            url='/media/mine.gcode', num_bytes=10)
+        self.printer = Printer.objects.create(user=self.attacker)
+
+    def test_status_cannot_link_another_users_file(self):
+        self.printer.update_current_print(1001, self.victim_file.id, 'secret.gcode')
+        self.printer.refresh_from_db()
+        self.assertIsNotNone(self.printer.current_print)
+        self.assertIsNone(
+            self.printer.current_print.g_code_file_id,
+            'A foreign file id must not be linked to the print')
+
+    def test_status_still_links_the_owners_own_file(self):
+        self.printer.update_current_print(1002, self.own_file.id, 'mine.gcode')
+        self.printer.refresh_from_db()
+        self.assertEqual(self.printer.current_print.g_code_file_id, self.own_file.id)
+
+    def test_relinking_to_a_foreign_file_mid_print_is_ignored(self):
+        self.printer.update_current_print(1003, self.own_file.id, 'mine.gcode')
+        self.printer.update_current_print(1003, self.victim_file.id, 'mine.gcode')
+        self.printer.refresh_from_db()
+        # The foreign id must never end up on the print; dropping the link to None
+        # is acceptable, keeping the attacker's file id is not.
+        self.assertNotEqual(self.printer.current_print.g_code_file_id, self.victim_file.id)

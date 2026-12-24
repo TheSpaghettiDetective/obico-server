@@ -1,3 +1,4 @@
+import datetime
 import os
 import tempfile
 import uuid
@@ -15,7 +16,7 @@ from requests.exceptions import HTTPError
 
 from allauth.account.models import EmailAddress
 from allauth.core import context
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, Permission
 from django.test import override_settings
 
 from app.accounts import SocialAccountAdapter, SyndicateSpecificAccountAdapter, users_by_email
@@ -1018,6 +1019,53 @@ class SendTestEmailAdminActionTestCase(TestCase):
         response = self.send_test_email(self.admin, signed_up)
         self.assertEqual([m.to for m in mail.outbox], [['signed-up@example.com']])
         self.assertEqual(sorted(m.level for m in response.context['messages']), [messages.SUCCESS, messages.ERROR])
+
+
+class DeleteUserAdminTestCase(TestCase):
+    """Deleting a user in Django admin when an app, such as OrcaSlicer, is
+    signed in to their account, so that they have OAuth tokens."""
+
+    def setUp(self):
+        from oauth2_provider.models import AccessToken, Application, RefreshToken
+        self.AccessToken, self.RefreshToken = AccessToken, RefreshToken
+        self.client.force_login(User.objects.get(email='root@example.com'))
+        self.user = User.objects.create(email='leaving@example.com', syndicate_id=1)
+        app = Application.objects.create(
+            name='slicer', client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE, redirect_uris='http://localhost/')
+        self.token = AccessToken.objects.create(
+            user=self.user, application=app, token='access', scope='read',
+            expires=timezone.now() + datetime.timedelta(days=1))
+        RefreshToken.objects.create(user=self.user, application=app, token='refresh', access_token=self.token)
+
+    def assert_user_and_tokens_deleted(self):
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        self.assertFalse(self.AccessToken.objects.exists())
+        self.assertFalse(self.RefreshToken.objects.exists())
+
+    def delete_selected(self, url, pk):
+        return self.client.post(url, {'action': 'delete_selected', '_selected_action': [pk], 'post': 'yes'})
+
+    def test_delete_selected_users_deletes_their_tokens_too(self):
+        self.delete_selected('/admin/app/user/', self.user.pk)
+        self.assert_user_and_tokens_deleted()
+
+    def test_the_delete_button_on_the_users_page_deletes_their_tokens_too(self):
+        self.client.post(f'/admin/app/user/{self.user.pk}/delete/', {'post': 'yes'})
+        self.assert_user_and_tokens_deleted()
+
+    def test_a_token_on_its_own_still_cannot_be_deleted(self):
+        self.delete_selected('/admin/oauth2_provider/accesstoken/', self.token.pk)
+        response = self.client.post(f'/admin/oauth2_provider/accesstoken/{self.token.pk}/delete/', {'post': 'yes'})
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(self.AccessToken.objects.filter(pk=self.token.pk).exists())
+
+    def test_staff_who_may_not_delete_tokens_still_cannot_delete_the_user(self):
+        staff = User.objects.create(email='staff@example.com', syndicate_id=1, is_staff=True)
+        staff.user_permissions.set(Permission.objects.filter(codename__in=['view_user', 'delete_user']))
+        self.client.force_login(staff)
+        self.delete_selected('/admin/app/user/', self.user.pk)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
 
 
 class SiteSyndicateMigrationTestCase(TransactionTestCase):

@@ -3,6 +3,7 @@ import sys
 from allauth.account.models import EmailAddress
 from django.contrib import admin
 
+from django.contrib.auth import get_permission_codename
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
@@ -17,6 +18,7 @@ from django.contrib.admin.sites import AlreadyRegistered
 from django.db.models import Model
 from notifications.plugins.email import EmailNotificationPlugin
 from notifications.handlers import handler
+from oauth2_provider.models import get_access_token_model, get_refresh_token_model
 
 def send_test_email(modeladmin, request, queryset):
     # Email goes to a user's EmailAddress rows, and only sign-up creates them,
@@ -72,6 +74,19 @@ class UserAdmin(DjangoUserAdmin):
         if obj:
             return self.readonly_fields + ('syndicate',)
         return self.readonly_fields
+
+    def get_deleted_objects(self, objs, request):
+        # django-oauth-toolkit lets no one delete OAuth tokens in Django admin,
+        # because an access token deleted alone leaves a refresh token that can
+        # replace it. Django applies that to a user's tokens too, and refuses to
+        # delete the user. Deleting the user deletes both kinds of token, so
+        # here the ordinary delete permission on them is enough.
+        to_delete, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        for model in (get_access_token_model(), get_refresh_token_model()):
+            opts = model._meta
+            if request.user.has_perm(f'{opts.app_label}.{get_permission_codename("delete", opts)}'):
+                perms_needed.discard(opts.verbose_name)
+        return to_delete, model_count, perms_needed, protected
 
 
 class PrinterAdmin(admin.ModelAdmin):

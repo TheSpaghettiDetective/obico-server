@@ -2,11 +2,15 @@
 whichever way its settings are saved."""
 import json
 import socket
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
+import requests
 from django.test import Client, TestCase, override_settings
 
 from app.models import NotificationSetting, User
+from notifications.handlers import handler
 from .tests import setup_syndicate
 
 
@@ -49,6 +53,10 @@ class NotificationAddressTestCase(TestCase):
         self.user = User.objects.create(email='ssrf@example.invalid', syndicate=setup_syndicate())
         self.client = Client()
         self.client.force_login(self.user)
+        # The limit on test messages is not what these tests are about.
+        unlimited = patch('api.viewsets.NotificationTestMessageThrottle.allow_request', return_value=True)
+        unlimited.start()
+        self.addCleanup(unlimited.stop)
 
     def create(self, name, config):
         return self.client.post('/api/v1/notification_settings/', json.dumps({'name': name, 'config': config}),
@@ -161,6 +169,105 @@ class NotificationAddressTestCase(TestCase):
         response = self.send_test(setting.id)
         notify.assert_not_called()
         self.assertNotEqual(response.json().get('status'), 'sent')
+
+    # The host in the URL is not the only address Apprise connects to.
+
+    def internal_server(self):
+        """A real server on this machine. Returns its port and the list of requests it got."""
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                received.append((self.command, self.path))
+                self.send_response(200)
+                self.send_header('Content-Length', '2')
+                self.end_headers()
+                self.wfile.write(b'{}')
+            do_POST = do_GET
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_port, received
+
+    def hooks_example_answers(self, status, location=None):
+        """hooks.example answers without a connection. Every other address is really connected to."""
+        real_send = requests.adapters.HTTPAdapter.send
+
+        def send(adapter, request, **kwargs):
+            if '//hooks.example' not in request.url:
+                return real_send(adapter, request, **kwargs)
+            response = requests.Response()
+            response.status_code = status
+            response.url = request.url
+            response.request = request
+            response._content = b''
+            if location:
+                response.headers['Location'] = location
+            return response
+        return patch.object(requests.adapters.HTTPAdapter, 'send', send)
+
+    def test_apprise_does_not_follow_a_redirect_to_an_internal_address(self, *_):
+        port, received = self.internal_server()
+        for status in (302, 307):
+            for url in ('json://hooks.example/x', 'json://hooks.example/x?redirect=yes'):
+                setting = self.create('apprise', {'apprise_url': url}).json()
+                with self.hooks_example_answers(status, f'http://127.0.0.1:{port}/internal'):
+                    response = self.send_test(setting['id'])
+                self.assertEqual(response.json().get('status'), 'error', (status, url))
+                self.assertIn('private or reserved address', response.json()['detail'])
+                NotificationSetting.objects.filter(name='apprise').delete()
+        self.assertEqual(received, [])
+
+    def test_apprise_does_not_connect_when_the_name_changes_to_an_internal_address(self, *_):
+        port, received = self.internal_server()
+        setting = self.create('apprise', {'apprise_url': f'json://hooks.example:{port}/x'}).json()
+        # The checks saw a public address, and the name is internal by the time Apprise looks it up.
+        plugin = handler.notification_plugin_by_name('apprise').instance
+        with patch.dict(DNS, {'hooks.example': '127.0.0.1'}), patch.object(plugin, 'points_inward', return_value=False):
+            response = self.send_test(setting['id'])
+        self.assertEqual(response.json().get('status'), 'error')
+        self.assertEqual(received, [])
+
+    def test_apprise_still_sends_to_a_public_address(self, *_):
+        setting = self.create('apprise', {'apprise_url': 'json://hooks.example/x'}).json()
+        with self.hooks_example_answers(200):
+            self.assertEqual(self.send_test(setting['id']).json().get('status'), 'sent')
+
+    def test_apprise_refuses_a_file_for_the_server_to_load(self, *_):
+        port, received = self.internal_server()
+        services = (
+            f'workflows://hooks.example/{"a" * 32}/{"b" * 43}/?template=',
+            f'tgram://123456789:{"A" * 35}/12345/?template=',
+            f'discord://{"1" * 18}/{"a" * 64}/?template=',
+            f'slack://T1JJ3T3L2/A1BRTD4JD/{"T" * 24}/?template=',
+            'fcm://project/device/?keyfile=',
+            'mailto://user:pass@hooks.example?pgppub=',
+            'vapid://user@example.com/user@example.com?subfile=',
+        )
+        for service in services:
+            for target in ('/etc/hostname', f'http://127.0.0.1:{port}/internal'):
+                self.assertEqual(self.create('apprise', {'apprise_url': service + target}).status_code, 400,
+                                 service + target)
+                # Saved before the check existed.
+                setting = NotificationSetting.objects.create(
+                    user=self.user, name='apprise', config_json=json.dumps({'apprise_url': service + target}))
+                self.assertEqual(self.send_test(setting.id).json().get('status'), 'error', service + target)
+                setting.delete()
+        self.assertEqual(received, [])
+
+    def test_the_admin_can_follow_a_redirect_to_a_private_address(self, *_):
+        port, received = self.internal_server()
+        self.make_admin()
+        setting = self.create('apprise', {'apprise_url': 'json://hooks.example/x'}).json()
+        with self.hooks_example_answers(307, f'http://127.0.0.1:{port}/internal'):
+            self.assertEqual(self.send_test(setting['id']).json().get('status'), 'sent')
+        self.assertEqual(received, [('POST', '/internal')])
 
     # The server's admin (a superuser) may use addresses on the server's own network, such as
     # Home Assistant or ntfy on a self-hosted server. Everyone else is refused, as above.

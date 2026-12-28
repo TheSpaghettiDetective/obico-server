@@ -1,4 +1,6 @@
 import socket
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
 import requests
@@ -188,6 +190,38 @@ class AppriseSsrfGuardTestCase(TestCase):
 
     def test_json_to_loopback_is_inward(self):
         self.assertTrue(self.plugin.points_inward('json://127.0.0.1/path'))
+
+
+class OwnImageThroughAppriseTestCase(TestCase):
+    """A self-hosted server's own images can be at a private address. They still reach a
+    channel whose owner may not use private addresses."""
+
+    @patch('apprise.Apprise.notify')
+    def test_the_image_is_fetched_before_connections_are_limited(self, notify):
+        from notifications.plugins.apprise import AppriseNotificationPlugin
+
+        class Image(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header('Content-Type', 'image/jpeg')
+                self.send_header('Content-Length', '3')
+                self.end_headers()
+                self.wfile.write(b'jpg')
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Image)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        read = []
+        notify.side_effect = lambda **kwargs: read.extend(open(a.path, 'rb').read() for a in kwargs['attach'])
+        AppriseNotificationPlugin().send_notification(
+            apprise_url='json://1.1.1.1/x', title='t', body='b',
+            img_url=f'http://127.0.0.1:{server.server_port}/snapshot.jpg')
+        self.assertEqual(read, [b'jpg'])
 
 
 def notification_contexts(config, is_superuser):

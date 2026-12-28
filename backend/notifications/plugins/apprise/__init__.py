@@ -1,11 +1,12 @@
 from typing import Dict, Optional
+import contextlib
 import logging
 
 import apprise  # type: ignore
 from rest_framework.serializers import ValidationError
 
 from lib import syndicate
-from lib.public_address import is_public_host
+from lib.public_address import is_public_host, only_public_connections
 
 from notifications.plugin import (
     BaseNotificationPlugin,
@@ -16,6 +17,10 @@ from notifications.plugin import (
 )
 
 LOGGER = logging.getLogger(__name__)
+
+
+class AppriseException(Exception):
+    pass
 
 
 class AppriseNotificationPlugin(BaseNotificationPlugin):
@@ -29,6 +34,8 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
 
     PRIVATE_ADDRESS_REFUSED = ('apprise_url must not point to a private or reserved address. '
                                'Only the server\'s admin (superuser) account can use one.')
+    FILE_REFUSED = ('apprise_url must not name a file or address for the server to load, such as template= or keyfile=. '
+                    'Only the server\'s admin (superuser) account can use one.')
 
     def validate_config(self, data: Dict) -> Dict:
         return self._validated_config(data, allow_private=False)
@@ -44,15 +51,44 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
 
         # Apprise.add() returns False when it can't parse the URL into a known
         # service. Reject it here so the user gets immediate feedback instead of
-        # a silent no-op when a notification is later sent.
-        if apprise_url and not apprise.Apprise().add(apprise_url):
+        # a silent no-op when a notification is later sent. Some services load a
+        # file or address named in the URL as soon as they are added.
+        with contextlib.nullcontext([]) if allow_private else only_public_connections() as refused:
+            valid = not apprise_url or apprise.Apprise().add(apprise_url)
+        if refused:
+            raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
+        if not valid:
             raise ValidationError('apprise_url is not a valid Apprise URL')
         # The server's admin may use a service on their own network, such as ntfy
         # or Gotify on a self-hosted server. Nobody else may.
-        if apprise_url and not allow_private and self.points_inward(apprise_url):
-            raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
+        if apprise_url and not allow_private:
+            self._refuse_unsafe(apprise_url)
 
         return {'apprise_url': apprise_url}
+
+    def _refuse_unsafe(self, apprise_url: str) -> None:
+        with only_public_connections():
+            if self.loads_a_file(apprise_url):
+                raise ValidationError(self.FILE_REFUSED)
+            if self.points_inward(apprise_url):
+                raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
+
+    def loads_a_file(self, apprise_url: str) -> bool:
+        # Some services take the path or address of a file that the server itself
+        # opens: ?template= (Slack, Discord, Telegram, Workflows), ?keyfile= (FCM)
+        # and ?pgppub= (email). Apprise holds each one as an AppriseAttachment, on
+        # the service or on a helper object of the service. Vapid holds the paths
+        # of its ?keyfile= and ?subfile= as they are.
+        service = apprise.Apprise.instantiate(apprise_url)
+        if not service:
+            return False
+        if getattr(service, 'keyfile', None) or getattr(service, 'subfile', None):
+            return True
+        held = list(vars(service).values())
+        for helper in list(held):
+            if type(helper).__module__.startswith('apprise.') and hasattr(helper, '__dict__'):
+                held.extend(vars(helper).values())
+        return any(isinstance(value, apprise.AppriseAttachment) and len(value) for value in held)
 
     def points_inward(self, apprise_url: str) -> bool:
         # For services Apprise reaches at a host the user names (json://, ntfy://,
@@ -101,25 +137,38 @@ class AppriseNotificationPlugin(BaseNotificationPlugin):
         img_url: Optional[str] = None,
         allow_private: bool = False,
     ) -> None:
-        apobj = apprise.Apprise()
-        if not apobj.add(apprise_url):
-            LOGGER.warning('Ignoring notification: Apprise could not parse the configured URL')
-            return
         # Checked again here, for channels saved before the check existed and
         # host names that now resolve somewhere else.
-        if not allow_private and self.points_inward(apprise_url):
-            raise ValidationError(self.PRIVATE_ADDRESS_REFUSED)
+        if not allow_private:
+            self._refuse_unsafe(apprise_url)
 
-        # The title/body helpers on the base plugin emit <b>/<i>/<u> tags, so
-        # tell Apprise to treat the body as HTML.
-        apobj.notify(
-            title=title,
-            body=body,
-            body_format=apprise.NotifyFormat.HTML,
-            # Apprise fetches the image from this URL and forwards it as an
-            # attachment to services that support attachments; others ignore it.
-            attach=img_url or None,
-        )
+        # Apprise fetches the image from this URL and forwards it as an
+        # attachment to services that support attachments; others ignore it. The
+        # URL is this server's own, which may be private on a self-hosted server,
+        # so the image is fetched before connections are limited below.
+        image = None
+        if img_url:
+            image = apprise.AppriseAttachment(img_url)
+            for attachment in image:
+                attachment.exists()
+
+        # The checks above see only the host named in the URL. This one sees every
+        # address Apprise connects to, such as one that host redirects to.
+        with contextlib.nullcontext([]) if allow_private else only_public_connections() as refused:
+            apobj = apprise.Apprise()
+            if not apobj.add(apprise_url):
+                LOGGER.warning('Ignoring notification: Apprise could not parse the configured URL')
+                return
+            # The title/body helpers on the base plugin emit <b>/<i>/<u> tags, so
+            # tell Apprise to treat the body as HTML.
+            apobj.notify(
+                title=title,
+                body=body,
+                body_format=apprise.NotifyFormat.HTML,
+                attach=image,
+            )
+        if refused:
+            raise AppriseException(self.PRIVATE_ADDRESS_REFUSED)
 
     def send_failure_alert(self, context: FailureAlertContext) -> None:
         apprise_url = self.get_apprise_url_from_config(context.config)

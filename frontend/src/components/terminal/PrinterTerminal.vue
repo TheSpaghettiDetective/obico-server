@@ -228,7 +228,7 @@ export default {
       const moonrakerPayload = {
         func: 'printer/gcode/script',
         target: 'moonraker_api',
-        kwargs: { script: `${newString}` },
+        kwargs: { verb: 'post', script: `${newString}` },
       }
       const octoPayload = {
         func: 'commands',

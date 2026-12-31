@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Terv kedvezmény. Amikor beváltja a tervét, meg kell adnia hitelkártyáját, hogy megadhassuk az exkluzív 20%-os kedvezményt, amikor a terv megújul.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Ha webkameráját {localizedDom} segítségével szeretné nézni, és több AI Detection Hours-t szeretne, hogy Obi figyelje a nyomtatásait, frissíthet a {planName} csomagra.",
   "Remove this passkey?": "Eltávolítod ezt a passkeyt?",
-  "You won't be able to sign in with it anymore.": "Utána már nem tudsz vele belépni."
+  "You won't be able to sign in with it anymore.": "Utána már nem tudsz vele belépni.",
+  "Redeem Your Obico Pro Plan": "Váltsa be Obico Pro csomagját",
+  "Your Obico Pro plan is now active until {date}.": "Az Obico Pro csomagja mostantól {{date}}-ig aktív.",
+  "This code is not valid or has already been used. Please check it and try again.": "Ez a kód érvénytelen, vagy már felhasználták. Kérjük, ellenőrizze, és próbálja újra."
 }

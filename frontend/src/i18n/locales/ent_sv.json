@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Planrabatt. När du löser in din plan ombeds du ange ditt kreditkort så att vi kan ge dig den exklusiva 20%-rabatten när din plan förnyas.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Om du vill titta på din webbkamera med {localizedDom} och få fler AI Detection Hours så att Obi kan bevaka dina utskrifter åt dig kan du uppgradera till {planName}-planen.",
   "Remove this passkey?": "Ta bort den här lösennyckeln?",
-  "You won't be able to sign in with it anymore.": "Du kommer inte längre att kunna logga in med den."
+  "You won't be able to sign in with it anymore.": "Du kommer inte längre att kunna logga in med den.",
+  "Redeem Your Obico Pro Plan": "Lös in din Obico Pro-plan",
+  "Your Obico Pro plan is now active until {date}.": "Din Obico Pro-plan är nu aktiv till och med {{date}}.",
+  "This code is not valid or has already been used. Please check it and try again.": "Den här koden är ogiltig eller har redan använts. Kontrollera den och försök igen."
 }

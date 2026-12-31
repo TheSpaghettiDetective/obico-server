@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "プラン割引。プランを引き換える際に、クレジットカードの入力が求められます。これにより、プランが更新される際に独占的な20%割引を提供できます。",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "{localizedDom}でウェブカメラを視聴し、ObiがあなたのためにプリントをウォッチできるようにAI Detection Hoursを増やしたい場合は、{planName}プランにアップグレードできます。",
   "Remove this passkey?": "このパスキーを削除しますか？",
-  "You won't be able to sign in with it anymore.": "削除すると、このパスキーではログインできなくなります。"
+  "You won't be able to sign in with it anymore.": "削除すると、このパスキーではログインできなくなります。",
+  "Redeem Your Obico Pro Plan": "Obico Pro プランを引き換える",
+  "Your Obico Pro plan is now active until {date}.": "Obico Pro プランが有効になりました（{{date}} まで）。",
+  "This code is not valid or has already been used. Please check it and try again.": "このコードは無効か、すでに使用されています。確認してもう一度お試しください。"
 }

@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Plankorting. Wanneer u uw plan inwisselt, wordt u gevraagd uw creditcard in te voeren zodat we u de exclusieve korting van 20% kunnen geven wanneer uw plan verlengt.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Als u uw webcam wilt bekijken met {localizedDom} en meer AI Detection Hours wilt krijgen zodat Obi uw prints voor u kan bewaken, kunt u upgraden naar het {planName}-plan.",
   "Remove this passkey?": "Deze passkey verwijderen?",
-  "You won't be able to sign in with it anymore.": "Je kunt je er daarna niet meer mee aanmelden."
+  "You won't be able to sign in with it anymore.": "Je kunt je er daarna niet meer mee aanmelden.",
+  "Redeem Your Obico Pro Plan": "Wissel je Obico Pro-abonnement in",
+  "Your Obico Pro plan is now active until {date}.": "Je Obico Pro-abonnement is nu actief tot {{date}}.",
+  "This code is not valid or has already been used. Please check it and try again.": "Deze code is ongeldig of is al gebruikt. Controleer de code en probeer het opnieuw."
 }

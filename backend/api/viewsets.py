@@ -26,13 +26,12 @@ import requests
 import math
 from lib.client_ip import client_ip as get_client_ip
 import json
-import pytz
 from django.utils.dateparse import parse_datetime
 
 from .utils import report_validationerror
 from .authentication import CsrfExemptSessionAuthentication, ScopedOAuth2Authentication
 from .pagination import GCodeFilePagination
-from .print_stats import stats_parameters, summarize_prints
+from .print_stats import stats_parameters, summarize_prints, zone_named
 from app.models import (
     User, Print, Printer, GCodeFile, PrintShotFeedback, PrinterPrediction, MobileDevice, PrintCard, OneTimeVerificationCode,
     SharedResource, OctoPrintTunnel, NotificationSetting, PrinterEvent, GCodeFolder, FirstLayerInspectionImage)
@@ -366,7 +365,7 @@ class PrintViewSet(
 
         if 'from_date' in self.request.GET:
             if date_range is None:
-                tz = pytz.timezone(self.request.GET['timezone'])
+                tz = zone_named(self.request.GET['timezone'])
                 from_date = timezone.make_aware(parse_datetime(f'{self.request.GET["from_date"]}T00:00:00'), timezone=tz)
                 to_date = timezone.make_aware(parse_datetime(f'{self.request.GET["to_date"]}T23:59:59'), timezone=tz)
             else:

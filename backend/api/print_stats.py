@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import pytz
 from django.db.models import Case, Count, Max, Sum, Value, When, fields
@@ -10,6 +11,12 @@ from rest_framework.exceptions import ValidationError
 
 MAX_STATS_BUCKETS = 2000
 STATS_GROUPINGS = ('day', 'week', 'month', 'year')
+
+
+def zone_named(name):
+    # Django 5's make_aware() only attaches the zone. That works for a ZoneInfo, but a pytz zone
+    # then keeps its first historical offset, such as -4:56 for New York. pytz still checks the name.
+    return ZoneInfo(pytz.timezone(name).zone)
 
 
 def next_period_start_after(date_time, period):
@@ -34,7 +41,7 @@ def stats_parameters(params):
         raise ValidationError({'group_by': 'Choose day, week, month, or year.'})
 
     try:
-        tz = pytz.timezone(params.get('timezone', '').replace(' ', '+'))
+        tz = zone_named(params.get('timezone', '').replace(' ', '+'))
     except pytz.UnknownTimeZoneError:
         raise ValidationError({'timezone': 'Invalid timezone.'})
 
@@ -46,11 +53,8 @@ def stats_parameters(params):
             date = None
         if date is None or date.year == 9999:
             raise ValidationError({field: 'Use a valid YYYY-MM-DD date before year 9999.'})
-        try:
-            dates.append(timezone.make_aware(
-                datetime.combine(date, time(23, 59, 59) if end_of_day else time.min), timezone=tz))
-        except pytz.InvalidTimeError:
-            raise ValidationError({field: 'Date is ambiguous or does not exist in this timezone.'})
+        dates.append(timezone.make_aware(
+            datetime.combine(date, time(23, 59, 59) if end_of_day else time.min), timezone=tz))
     from_date, to_date = dates
     if from_date > to_date:
         raise ValidationError({'to_date': 'Must be on or after from_date.'})

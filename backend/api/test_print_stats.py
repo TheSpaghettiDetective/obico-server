@@ -108,3 +108,28 @@ class PrintStatsTestCase(TestCase):
 
     def test_fixed_offset_timezone_with_url_decoded_plus(self):
         self.assertEqual(self.stats(timezone='Etc/GMT 8').status_code, 200)
+
+    def test_groups_start_at_local_midnight_before_and_after_a_clock_change(self):
+        # 10:00 in New York on 1 January and on 1 July
+        self.make_print('2024-01-01T15:00:00')
+        self.make_print('2024-07-01T14:00:00')
+        response = self.stats(timezone='America/New_York', from_date='2024-01-01', to_date='2024-12-31',
+                              group_by='month')
+        groups = response.data['print_count_groups']
+        self.assertEqual(groups[0], {'key': '2024-01-01T00:00:00-05:00', 'value': 1})
+        self.assertEqual(groups[6], {'key': '2024-07-01T00:00:00-04:00', 'value': 1})
+        self.assertEqual(groups[11], {'key': '2024-12-01T00:00:00-05:00', 'value': 0})
+        self.assertEqual(response.data['total_print_count'], 2)
+
+    def test_date_filter_covers_the_whole_local_day(self):
+        # 9 January in Tokyo is 15:00 UTC on the 8th to 15:00 UTC on the 9th.
+        self.make_print('2024-01-08T14:50:00')
+        first = self.make_print('2024-01-08T15:10:00')
+        last = self.make_print('2024-01-09T14:50:00')
+        self.make_print('2024-01-09T15:10:00')
+        params = {'timezone': 'Asia/Tokyo', 'from_date': '2024-01-09', 'to_date': '2024-01-09'}
+        self.assertEqual(self.stats(**params).data['total_print_count'], 2)
+        request = self.factory.get('/api/v1/prints/', params)
+        force_authenticate(request, user=self.user)
+        prints = PrintViewSet.as_view({'get': 'list'})(request).data
+        self.assertEqual([p['id'] for p in prints], [last.id, first.id])

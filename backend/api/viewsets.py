@@ -34,16 +34,16 @@ from .authentication import CsrfExemptSessionAuthentication, ScopedOAuth2Authent
 from .pagination import GCodeFilePagination
 from .print_stats import stats_parameters, summarize_prints
 from app.models import (
-    User, Print, Printer, GCodeFile, PrintShotFeedback, PrinterPrediction, MobileDevice, OneTimeVerificationCode,
+    User, Print, Printer, GCodeFile, PrintShotFeedback, PrinterPrediction, MobileDevice, PrintCard, OneTimeVerificationCode,
     SharedResource, OctoPrintTunnel, NotificationSetting, PrinterEvent, GCodeFolder, FirstLayerInspectionImage)
 from lib.failure_detection import calc_normalized_p
 from .serializers import (
-    UserSerializer, GCodeFileSerializer, GCodeFileDeSerializer, PrinterSerializer, PrintSerializer, MobileDeviceSerializer,
+    UserSerializer, GCodeFileSerializer, GCodeFileDeSerializer, PrinterSerializer, PrintSerializer, MobileDeviceSerializer, PrintCardSerializer,
     PrintShotFeedbackSerializer, OneTimeVerificationCodeSerializer, SharedResourceSerializer, OctoPrintTunnelSerializer,
     NotificationSettingSerializer, PrinterEventSerializer, GCodeFolderDeSerializer, GCodeFolderSerializer, FirstLayerInspectionImageSerializer
 )
 from lib.channels import send_status_to_web
-from lib import cache, gcode_metadata
+from lib import cache, gcode_metadata, mobile_notifications
 from lib.view_helpers import get_printer_or_404
 from config.celery import celery_app
 from lib.file_storage import save_file_obj, delete_file
@@ -775,15 +775,43 @@ class MobileDeviceViewSet(
             defaults=serializer.validated_data,
         )
 
-        if device.deactivated_at or device.app_version != request.data['app_version']:
+        start_token = serializer.validated_data.get('print_card_start_token', device.print_card_start_token)
+        if device.deactivated_at or device.app_version != request.data['app_version'] or device.print_card_start_token != start_token:
             device.deactivated_at = None
             for attr, value in serializer.validated_data.items():
                 setattr(device, attr, value)
             device.save()
 
         return Response(
-            self.serializer_class(device, many=False).data,
+            {**self.serializer_class(device, many=False).data, 'print_cards_enabled': mobile_notifications.print_cards_enabled(request.user)},
             status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'])
+    def print_cards(self, request):
+        '''The phone reports the token that Apple gave it for a print card, which lets the server change that card.'''
+        serializer = PrintCardSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        device = get_object_or_404(self.get_queryset(), device_token=serializer.validated_data['device_token'])
+        _print = get_object_or_404(Print.objects.all_with_deleted(), id=serializer.validated_data['print_id'], user=request.user)
+        card_id, push_token = serializer.validated_data['card_id'], serializer.validated_data['push_token']
+
+        if _print.ended_at():
+            # The print was over before the phone had a token to report.
+            mobile_notifications.take_down_print_card(PrintCard(mobile_device=device, print=_print, push_token=push_token))
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        card, _ = PrintCard.objects.get_or_create(mobile_device=device, print=_print)
+        if (card.card_id, card.push_token) != (card_id, push_token):
+            if card.card_id and card.card_id != card_id:
+                # The user swiped away the previous one, and the app put up another. iOS gives that one its own 8 hours.
+                card.created_at = timezone.now()
+            card.card_id, card.push_token = card_id, push_token
+            card.save()
+            # So that the card shows the progress with the next status from the printer, not up to 5 minutes later. Its
+            # camera picture comes with the progress message to the app.
+            cache.print_card_push_set(_print.id, 'new card', mobile_notifications.PRINT_CARD_PUSH_INTERVAL)
+            cache.print_status_mobile_push_clear(_print.id, device.platform)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class OneTimeVerificationCodeViewSet(mixins.ListModelMixin,

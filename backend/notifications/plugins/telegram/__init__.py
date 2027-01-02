@@ -1,7 +1,7 @@
 from typing import Dict, Optional, List
 import logging
 import os
-import time
+import backoff  # type: ignore
 from telebot import TeleBot, types  # type: ignore
 from django.conf import settings
 import requests
@@ -83,7 +83,7 @@ class TelegramNotificationPlugin(BaseNotificationPlugin):
         except:
             file_content = None
 
-        markups = self.inline_buttons(context, buttons) if file_content else self.default_button()
+        markups = self.inline_buttons(context, buttons) if file_content else self.default_button(context)
 
         self.call_telegram(
             chat_id=chat_id,
@@ -121,6 +121,8 @@ class TelegramNotificationPlugin(BaseNotificationPlugin):
             message='It works!',
         )
 
+    # requests has its own ConnectionError, which is not a kind of Python's built-in one.
+    @backoff.on_exception(backoff.expo, requests.exceptions.ConnectionError, max_tries=2)
     def call_telegram(
         self,
         chat_id: str,
@@ -132,47 +134,34 @@ class TelegramNotificationPlugin(BaseNotificationPlugin):
         if not bot:
             return
 
-        attempts = 0
-
-        while attempts < 2:
-            try:
-                if file_content:
-                    self._send(
-                        bot.send_photo,
-                        chat_id,
-                        file_content,
-                        caption=message,
-                        parse_mode='HTML',
-                        reply_markup=markups)
-                else:
-                    self._send(
-                        bot.send_message,
-                        chat_id,
-                        message,
-                        parse_mode='HTML',
-                        reply_markup=markups)
-                return
-            except ConnectionError:
-                attempts += 1
-                time.sleep(0.05)
+        if file_content:
+            self._send(
+                bot.send_photo,
+                chat_id,
+                file_content,
+                caption=message,
+                parse_mode='HTML',
+                reply_markup=markups)
+        else:
+            self._send(
+                bot.send_message,
+                chat_id,
+                message,
+                parse_mode='HTML',
+                reply_markup=markups)
 
     def _send(self, bot_method, *args, **kwargs):
-        attempts = 0
-        while attempts < 2:
-            try:
-                return bot_method(*args, **kwargs)
-            except ConnectionError:
-                attempts += 1
-                time.sleep(0.05)
-            except requests.exceptions.RequestException as e:
-                # The request address holds the bot token, and requests quotes the address in its
-                # error text. Raise the same error without the token, and without the original
-                # attached, so neither the reply to the user nor an error report carries it.
-                error = type(e)(str(e).replace(bot_method.__self__.token, '<TELEGRAM_BOT_TOKEN>'))
-                del e
-                raise error from None
+        try:
+            return bot_method(*args, **kwargs)
+        except requests.exceptions.RequestException as e:
+            # The request address holds the bot token, and requests quotes the address in its
+            # error text. Raise the same error without the token, and without the original
+            # attached, so neither the reply to the user nor an error report carries it.
+            error = type(e)(str(e).replace(bot_method.__self__.token, '<TELEGRAM_BOT_TOKEN>'))
+            del e
+            raise error from None
 
-    def default_button(self):
+    def default_button(self, context: FailureAlertContext):
         markup = types.InlineKeyboardMarkup(row_width=1)
         markup.add(types.InlineKeyboardButton(
             'Go to the Obico app to take a closer look.',

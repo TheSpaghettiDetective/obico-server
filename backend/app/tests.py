@@ -1,4 +1,5 @@
 import datetime
+import json
 import os
 import tempfile
 import uuid
@@ -10,6 +11,8 @@ from django.core.management.base import CommandError
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
 from unittest.mock import ANY, MagicMock, patch, PropertyMock
+from firebase_admin.exceptions import InvalidArgumentError
+from firebase_admin.messaging import UnregisteredError
 from packaging.version import InvalidVersion
 from requests import Response
 from requests.exceptions import HTTPError
@@ -21,15 +24,240 @@ from django.test import override_settings
 
 from app.accounts import SocialAccountAdapter, SyndicateSpecificAccountAdapter, users_by_email
 from app.forms import SocialAccountAwareLoginForm, SyndicateSpecificResetPasswordForm
-from app.models import GCodeFile, MobileDevice, NotificationSetting, Print, Printer, PrinterEvent, User, SiteSyndicate
+from app.models import GCodeFile, MobileDevice, NotificationSetting, Print, PrintCard, Printer, PrinterEvent, User, SiteSyndicate
 from app.models.syndicate_models import Syndicate
 from app.views.tunnelv2_views import is_plugin_version_supported
-from lib import mobile_notifications
+from lib import cache, mobile_notifications
 from lib.url_signing import HmacSignedUrl, new_signed_url
 from lib.utils import get_rotated_pic_url
 from lib import syndicate as syndicate_lib
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+
+
+class PrintCardTestCase(TestCase):
+    """The card on an iPhone's lock screen, from the phone's first report to the card being taken down."""
+
+    def setUp(self):
+        syndicate, _ = Syndicate.objects.get_or_create(id=1, defaults={'name': 'base'})
+        site, _ = Site.objects.get_or_create(id=1, defaults={'domain': 'testserver', 'name': 'testserver'})
+        SiteSyndicate.objects.update_or_create(site=site, defaults={'syndicate': syndicate})
+        self.user = User.objects.create(email='card@test.com', syndicate=syndicate)
+        self.printer = Printer.objects.create(user=self.user, name='Prusa MINI+')
+        self.print = Print.objects.create(
+            user=self.user, printer=self.printer, filename='phone_stand.gcode', ext_id=1, started_at=timezone.now())
+        self.device = MobileDevice.objects.create(
+            user=self.user, platform='ios', app_version='1', device_token='device', print_card_start_token='start-token')
+        cache.REDIS.delete(f'{cache.print_key_prefix(self.print.id)}:card_push')
+        self.client.force_login(self.user)
+
+        send_patch = patch('lib.mobile_notifications.send')
+        self.send = send_patch.start()
+        self.addCleanup(send_patch.stop)
+        apps_patch = patch.dict('lib.mobile_notifications.firebase_apps', {syndicate.name: 'firebase app'})
+        apps_patch.start()
+        self.addCleanup(apps_patch.stop)
+
+    def sent(self):
+        """The card messages sent since the last call, as Firebase gets them"""
+        messages = [json.loads(str(call[0][0])) for call in self.send.call_args_list]
+        self.send.reset_mock()
+        return [dict(m['apns']['payload']['aps'], to=m['apns']['live_activity_token'])
+                for m in messages if 'live_activity_token' in m['apns']]
+
+    def event(self, event_type, event_class=PrinterEvent.INFO):
+        mobile_notifications.send_print_event(self.print, PrinterEvent(event_type=event_type, event_class=event_class), None)
+
+    def status(self, text='Printing', completion=64.2):
+        with patch('lib.mobile_notifications.get_rotated_pic_url', return_value=None):
+            mobile_notifications.send_print_progress(
+                self.print, {'state': {'text': text}, 'progress': {'completion': completion, 'printTimeLeft': 6420}})
+
+    def report_card(self, push_token='card-token', card_id='card', print_id=None):
+        return self.client.post('/api/v1/mobile_devices/print_cards/', {
+            'device_token': 'device', 'print_id': print_id or self.print.id, 'card_id': card_id, 'push_token': push_token,
+        }, content_type='application/json')
+
+    def finish(self, canceled=False):
+        setattr(self.print, 'cancelled_at' if canceled else 'finished_at', timezone.now())
+        self.print.save()
+        self.event(PrinterEvent.ENDED, PrinterEvent.WARNING if canceled else PrinterEvent.SUCCESS)
+
+    def running_card(self):
+        self.event(PrinterEvent.STARTED)
+        self.assertEqual(self.report_card().status_code, 204)
+        self.sent()
+        return PrintCard.objects.get()
+
+    def test_print_start_puts_one_card_on_phones_that_can_show_it(self):
+        MobileDevice.objects.create(user=self.user, platform='ios', app_version='1', device_token='old-iphone')
+        self.event(PrinterEvent.STARTED)
+        self.event(PrinterEvent.STARTED)
+
+        start, = self.sent()
+        self.assertEqual((start['to'], start['event'], start['attributes-type']), ('start-token', 'start', 'PrintCardAttributes'))
+        self.assertEqual(start['attributes'], {
+            'printId': str(self.print.id), 'printerName': 'Prusa MINI+', 'fileName': 'phone_stand.gcode'})
+        self.assertEqual(start['alert'], {'title': 'Prusa MINI+', 'body': 'phone_stand.gcode', 'sound': 'silent.wav'})
+
+    def test_start_message_fits_apples_limit(self):
+        self.printer.name = self.print.filename = '打' * 200
+        self.event(PrinterEvent.STARTED)
+        self.assertLess(len(json.dumps(self.sent()[0], ensure_ascii=False).encode()), 4096)
+
+    def test_no_card_when_notifications_are_off(self):
+        self.user.notification_enabled = False
+        self.event(PrinterEvent.STARTED)
+        self.assertEqual(self.sent(), [])
+
+    def test_progress_goes_to_the_card_every_5_minutes_and_at_once_when_the_state_changes(self):
+        self.running_card()
+
+        self.status()
+        update, = self.sent()
+        self.assertEqual((update['to'], update['event']), ('card-token', 'update'))
+        self.assertEqual((update['content-state']['state'], update['content-state']['completion']), ('Printing', 64))
+
+        self.status()
+        self.assertEqual(self.sent(), [])
+
+        self.status('Paused')
+        self.assertEqual([u['content-state']['state'] for u in self.sent()], ['Paused'])
+
+        cache.REDIS.delete(f'{cache.print_key_prefix(self.print.id)}:card_push')  # as Redis does after 5 minutes
+        self.status('Paused')
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_failure_alert_makes_the_next_status_update_the_card(self):
+        self.running_card()
+        self.status()
+        mobile_notifications.send_failure_alert(self.print, 'url', is_warning=False, print_paused=False)
+        self.sent()
+        self.status()
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_finished_print_stays_on_the_card_and_canceled_one_is_taken_down(self):
+        for canceled in (False, True):
+            with self.subTest(canceled=canceled):
+                self.print.finished_at = None
+                self.print.save()
+                self.running_card()
+                self.finish(canceled)
+                end, = self.sent()
+                self.assertEqual((end['to'], end['event']), ('card-token', 'end'))
+                self.assertEqual('dismissal-date' in end, canceled)
+                self.assertEqual(end['content-state'].get('finishedAt'), None if canceled else int(self.print.finished_at.timestamp()))
+                self.assertFalse(PrintCard.objects.exists())
+
+    def test_card_is_ended_even_if_notifications_were_turned_off_meanwhile(self):
+        self.running_card()
+        self.user.notification_enabled = False
+        self.finish()
+        self.assertEqual([m['event'] for m in self.sent()], ['end'])
+
+    def test_card_the_app_put_up_gets_its_own_8_hours(self):
+        old = timezone.now() - datetime.timedelta(hours=7)
+        PrintCard.objects.filter(id=self.running_card().id).update(created_at=old, updated_at=old)
+        self.report_card()
+        self.assertEqual(PrintCard.objects.get().updated_at, old)  # nothing new
+        self.report_card(push_token='new-token')  # Apple can give a card another token
+        self.assertEqual(PrintCard.objects.get().created_at, old)
+        self.report_card(push_token='token-2', card_id='card-2')
+        self.assertGreater(PrintCard.objects.get().created_at, old)
+
+    def test_new_card_gets_its_progress_and_picture_with_the_next_status(self):
+        def progress_messages():
+            with patch('lib.mobile_notifications.send_to_device') as send_to_device:
+                self.status()
+            return send_to_device.call_count
+
+        cache.print_status_mobile_push_clear(self.print.id, 'ios')
+        self.assertEqual([progress_messages(), progress_messages()], [1, 0])
+        self.report_card()
+        self.assertEqual([progress_messages(), progress_messages()], [1, 0])
+        self.assertEqual([m['event'] for m in self.sent()], ['update'])
+
+    def test_app_is_told_whether_the_server_can_update_cards(self):
+        def enabled():
+            return self.client.post('/api/v1/mobile_devices/', {
+                'device_token': 'device', 'platform': 'ios', 'app_version': '1'}, content_type='application/json').json()['print_cards_enabled']
+
+        self.assertTrue(enabled())
+        User.objects.filter(id=self.user.id).update(notification_enabled=False)
+        self.assertFalse(enabled())
+        User.objects.filter(id=self.user.id).update(notification_enabled=True)
+        with patch.dict('lib.mobile_notifications.firebase_apps', clear=True):  # a self-hosted server
+            self.assertFalse(enabled())
+
+    def test_card_reported_after_the_print_ended_is_taken_down(self):
+        self.event(PrinterEvent.STARTED)
+        self.finish()
+        self.sent()
+        self.report_card()
+        end, = self.sent()
+        self.assertEqual((end['to'], end['event']), ('card-token', 'end'))
+        self.assertIn('dismissal-date', end)
+        self.assertFalse(PrintCard.objects.exists())
+
+    def test_outdated_cards_are_taken_down(self):
+        for field, age, taken_down in (
+            ('created_at', datetime.timedelta(hours=7, minutes=40), False),
+            ('created_at', datetime.timedelta(hours=7, minutes=46), True),
+            ('updated_at', datetime.timedelta(minutes=29), False),
+            ('updated_at', datetime.timedelta(minutes=31), True),
+        ):
+            with self.subTest(field=field, age=age):
+                PrintCard.objects.all().delete()
+                card = self.running_card()
+                PrintCard.objects.filter(id=card.id).update(**{field: timezone.now() - age})
+                mobile_notifications.take_down_outdated_print_cards()
+                self.assertEqual(['dismissal-date' in m for m in self.sent()], [True] if taken_down else [])
+                self.assertEqual(PrintCard.objects.exists(), not taken_down)
+
+    def test_card_is_kept_for_another_try_when_sending_fails(self):
+        card = self.running_card()
+        PrintCard.objects.filter(id=card.id).update(created_at=timezone.now() - datetime.timedelta(hours=7, minutes=50))
+        with patch('lib.mobile_notifications.capture_exception') as report:
+            self.send.side_effect = ConnectionError
+            mobile_notifications.take_down_outdated_print_cards()
+            report.assert_called_once()
+            self.assertTrue(PrintCard.objects.exists())
+
+            PrintCard.objects.filter(id=card.id).update(created_at=timezone.now() - datetime.timedelta(hours=8, minutes=1))
+            mobile_notifications.take_down_outdated_print_cards()
+            self.assertFalse(PrintCard.objects.exists())
+
+    def test_dead_tokens_are_forgotten_without_deactivating_the_phone(self):
+        for error in (UnregisteredError('gone'), InvalidArgumentError('Invalid Live Activity Token')):
+            with self.subTest(error=error):
+                MobileDevice.objects.update(print_card_start_token='start-token')
+                self.send.side_effect = None
+                self.running_card()
+                self.send.side_effect = error
+                with patch('lib.mobile_notifications.send_to_device'), patch('lib.mobile_notifications.capture_exception'):
+                    self.status()
+                    self.assertFalse(PrintCard.objects.exists())
+                    self.event(PrinterEvent.STARTED)
+                self.device.refresh_from_db()
+                self.assertEqual((self.device.print_card_start_token, self.device.deactivated_at), ('', None))
+                self.assertFalse(PrintCard.objects.exists())
+
+    def test_phone_can_only_report_cards_for_its_owners_prints(self):
+        other = User.objects.create(email='other@test.com', syndicate=self.user.syndicate)
+        other_print = Print.objects.create(
+            user=other, printer=Printer.objects.create(user=other, auth_token='other'), filename='x', ext_id=1, started_at=timezone.now())
+        self.assertEqual(self.report_card(print_id=other_print.id).status_code, 404)
+
+    def test_registering_a_phone_updates_its_start_token(self):
+        def register(**kwargs):
+            self.client.post('/api/v1/mobile_devices/', {
+                'device_token': 'device', 'platform': 'ios', 'app_version': '1', **kwargs}, content_type='application/json')
+            self.device.refresh_from_db()
+            return self.device.print_card_start_token
+
+        self.assertEqual(register(), 'start-token')  # an app that doesn't know about cards
+        self.assertEqual(register(print_card_start_token='new'), 'new')
+        self.assertEqual(register(print_card_start_token=''), '')  # progress turned off in the app
 
 
 class PrinterEventTestCase(TestCase):
@@ -176,6 +404,55 @@ class PrinterEventTestCase(TestCase):
             )
 
         self.assertEqual(send_to_device.call_args[0][0]['picUrl'], '')
+
+    def print_progress_message(self, op_data, normalized_p=0.0, not_watching_reason=None):
+        MobileDevice.objects.create(
+            user=self.user,
+            platform='android',
+            app_version='1',
+            device_token='device-token',
+            preferred_timezone='America/New_York',
+        )
+        self.printer.printerprediction.normalized_p = normalized_p
+        self.printer.printerprediction.save()
+
+        with patch('lib.mobile_notifications.get_rotated_pic_url', return_value=None), \
+                patch.object(Printer, 'not_watching_reason', return_value=not_watching_reason), \
+                patch('lib.mobile_notifications.cache.print_status_mobile_push_get', return_value=False), \
+                patch('lib.mobile_notifications.cache.print_status_mobile_push_set'), \
+                patch('lib.mobile_notifications.now', return_value=datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)), \
+                patch('lib.mobile_notifications.send_to_device') as send_to_device:
+            mobile_notifications.send_print_progress(self.print, op_data)
+
+        message = send_to_device.call_args[0][0]
+        # Firebase refuses a message with any other kind of value.
+        self.assertEqual([k for k, v in message.items() if not isinstance(v, str)], [])
+        return message
+
+    def test_print_progress_sends_facts_and_keeps_title_for_older_apps(self):
+        for normalized_p, risk, icon in ((0.1, 'low', '🟢'), (0.5, 'medium', '🟠'), (0.9, 'high', '🔴')):
+            with self.subTest(risk=risk):
+                message = self.print_progress_message(
+                    {'state': {'text': 'Printing'}, 'progress': {'completion': 64.2, 'printTimeLeft': 6420}},
+                    normalized_p=normalized_p,
+                )
+                self.assertEqual(message['printerName'], self.printer.name)
+                self.assertEqual(message['state'], 'Printing')
+                self.assertEqual(message['completion'], '64')
+                self.assertEqual(message['finishAt'], str(1767225600 + 6420))
+                self.assertEqual(message['failureRisk'], risk)
+                self.assertRegex(message['title'], rf'^ 64% \| ⏱01:47 \| 🏁\d\d:\d\d[AP]M \| {icon}$')
+                MobileDevice.objects.all().delete()
+
+    def test_print_progress_leaves_unknown_facts_empty(self):
+        message = self.print_progress_message(
+            {'state': {'text': 'Paused'}, 'progress': {'completion': 64.2, 'printTimeLeft': None}},
+            not_watching_reason='Printer is not actively printing',
+        )
+        self.assertEqual(message['state'], 'Paused')
+        self.assertEqual(message['finishAt'], '')
+        self.assertEqual(message['failureRisk'], '')
+        self.assertTrue(message['title'].startswith('Paused 64% | ⏱--:--'))
 
     def test_get_rotated_pic_url_reads_cached_pic_once(self):
         img_url = 'https://app.obico.io/ent/object_store/?t=1/tsd-pics/snapshots/1/latest_unrotated.jpg&d=x'

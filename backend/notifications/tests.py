@@ -1,22 +1,26 @@
+import json
 import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 import telebot.apihelper
 
 from django.test import TestCase
 from django.test.utils import override_settings
+from django.utils import timezone
 from rest_framework.serializers import ValidationError
 
 from allauth.account.models import EmailAddress
 from django.contrib.sites.models import Site
 from django.core import mail
 
-from app.models import SiteSyndicate, User
+from app.models import Print, Printer, SiteSyndicate, User
 from app.models.syndicate_models import Syndicate
 from notifications.handlers import handler
+from notifications.plugin import FailureAlertContext
 from notifications.plugins.discord import DiscordNotificationPlugin
 from notifications.plugins.email import EmailNotificationPlugin
 from notifications.plugins.telegram import TelegramNotificationPlugin
@@ -144,6 +148,85 @@ class TelegramErrorWithoutTokenTestCase(TestCase):
         self.assertIn('/bot<TELEGRAM_BOT_TOKEN>/sendMessage', str(raised.exception))
         self.assertNotIn('test-bot-secret', str(raised.exception))
         self.assertTrue(raised.exception.__suppress_context__)
+
+
+@patch.dict('os.environ', {'TELEGRAM_BOT_TOKEN': '123456:test-bot-secret'})
+class TelegramDeliveryTestCase(TestCase):
+    """Telegram is a local server that drops the first connections it is told to, then answers."""
+
+    def setUp(self):
+        self.requests_seen = requests_seen = []
+        self.connections_to_drop = connections_to_drop = []
+
+        class Telegram(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                address = urlsplit(self.path)
+                requests_seen.append((address.path.rsplit('/', 1)[1], parse_qs(address.query)))
+                if connections_to_drop:
+                    connections_to_drop.pop()
+                    self.close_connection = True
+                    return
+                answer = b'{"ok": true, "result": {"message_id": 1, "date": 0, "chat": {"id": 1, "type": "private"}}}'
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(answer)))
+                self.end_headers()
+                self.wfile.write(answer)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Telegram)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        api_url = patch.object(
+            telebot.apihelper, 'API_URL', f'http://127.0.0.1:{server.server_port}/bot{{0}}/{{1}}')
+        api_url.start()
+        self.addCleanup(api_url.stop)
+        telebot.apihelper._get_req_session(reset=True)  # no pooled connection
+        self.addCleanup(telebot.apihelper._get_req_session, reset=True)
+
+    def send_picture(self):
+        TelegramNotificationPlugin().call_telegram(chat_id='1', message='Print done', file_content=b'jpeg')
+
+    def test_message_is_sent_again_when_the_connection_drops(self):
+        self.connections_to_drop.append(True)
+
+        self.send_picture()
+
+        self.assertEqual([method for method, _ in self.requests_seen], ['sendPhoto', 'sendPhoto'])
+
+    def test_second_dropped_connection_is_raised(self):
+        self.connections_to_drop.extend([True, True])
+
+        with self.assertRaises(requests.exceptions.ConnectionError):
+            self.send_picture()
+
+        self.assertEqual(len(self.requests_seen), 2)
+
+    def test_failure_alert_without_its_picture_is_sent_as_text(self):
+        user = User.objects.create(email='telegram@example.com', first_name='Ann')
+        printer = Printer.objects.create(user=user, name='Ender')
+        print_ = Print.objects.create(
+            user=user, printer=printer, filename='benchy.gcode', ext_id=1, started_at=timezone.now())
+
+        TelegramNotificationPlugin().send_failure_alert(FailureAlertContext(
+            config={'chat_id': '1'},
+            user=handler.get_user_context(user),
+            printer=handler.get_printer_context(printer),
+            print=handler.get_print_context(print_),
+            is_warning=False,
+            print_paused=False,
+            extra_context={},
+            img_url='http://127.0.0.1:1/snapshot.jpg',  # nothing listens there
+        ))
+
+        self.assertEqual([method for method, _ in self.requests_seen], ['sendMessage'])
+        message = self.requests_seen[0][1]
+        self.assertIn('Ender', message['text'][0])
+        button = json.loads(message['reply_markup'][0])['inline_keyboard'][0][0]
+        self.assertTrue(button['url'].endswith('/printers/'), button['url'])
 
 
 class WebhookSsrfGuardTestCase(TestCase):

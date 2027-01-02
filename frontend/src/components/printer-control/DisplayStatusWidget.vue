@@ -46,7 +46,7 @@ export default {
       const moonrakerPayload = {
         func: 'printer/gcode/script',
         target: 'moonraker_api',
-        kwargs: {"script": "SET_DISPLAY_TEXT"},
+        kwargs: { verb: 'post', script: "SET_DISPLAY_TEXT" },
       }
       const payload = this.printer.isAgentMoonraker() ? moonrakerPayload : octoPayload
 

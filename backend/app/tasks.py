@@ -23,6 +23,7 @@ from lib.file_storage import list_dir, retrieve_to_file_obj, save_file_obj, dele
 from lib.utils import orientation_to_ffmpeg_options, last_pic_of_print, copy_pic
 from lib import cache
 from lib import syndicate
+from lib import mobile_notifications
 from notifications.handlers import handler
 from notifications import notification_types
 
@@ -143,6 +144,11 @@ def prune_channel_presence():
 @shared_task(base=PeriodicTask, run_every=timedelta(seconds=1200))
 def prune_channel_rooms():
     Room.objects.prune_rooms()
+
+
+@shared_task(base=PeriodicTask, run_every=timedelta(minutes=5))
+def take_down_outdated_print_cards():
+    mobile_notifications.take_down_outdated_print_cards()
 
 
 # helper functions

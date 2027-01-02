@@ -573,7 +573,7 @@ export default {
       const moonrakerPayload = {
         func: 'printer/gcode/script',
         target: 'moonraker_api',
-        kwargs: { script: 'M18' },
+        kwargs: { verb: 'post', script: 'M18' },
       }
 
       const payload = this.printer.isAgentMoonraker() ? moonrakerPayload : octoPayload
@@ -624,7 +624,7 @@ export default {
       const moonrakerPayload = {
         func: 'printer/gcode/script',
         target: 'moonraker_api',
-        kwargs: { script: commandScript },
+        kwargs: { verb: 'post', script: commandScript },
       }
       const payload = this.printer.isAgentMoonraker() ? moonrakerPayload : octoPayload
 
@@ -652,7 +652,7 @@ export default {
       const moonrakerPayload = {
         func: 'printer/gcode/script',
         target: 'moonraker_api',
-        kwargs: { script: `SET_GCODE_OFFSET Z_ADJUST=${moonrakerVal}` },
+        kwargs: { verb: 'post', script: `SET_GCODE_OFFSET Z_ADJUST=${moonrakerVal}` },
       }
       const payload = this.printer.isAgentMoonraker() ? moonrakerPayload : octoPayload
       this.currentZOffset = null
@@ -687,7 +687,7 @@ export default {
         ? {
             func: 'printer/gcode/script',
             target: 'moonraker_api',
-            kwargs: { script: command },
+            kwargs: { verb: 'post', script: command },
           }
         : {
             func: 'commands',

@@ -737,12 +737,35 @@ class MobileDevice(models.Model):
     device_token = models.CharField(max_length=256, null=False, blank=False)
     deactivated_at = models.DateTimeField(null=True, blank=True, db_index=True)
     preferred_timezone = models.CharField(max_length=256, null=True, blank=False)
+    # Lets the server put a print card on this iPhone. Empty when the phone can't show one or the user doesn't want it.
+    # Apple doesn't say how long it can get. `db_default` is for servers that still run the previous release while this
+    # one is rolled out: they don't know the column.
+    print_card_start_token = models.TextField(default='', db_default='', blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     objects = ActiveMobileDeviceManager()
     with_inactive = models.Manager()
+
+
+class PrintCard(models.Model):
+    '''
+    A card (iOS "Live Activity") that is on an iPhone's lock screen during a print.
+    The row is deleted when the card is taken down or can no longer be changed.
+    '''
+
+    class Meta:
+        unique_together = [['mobile_device', 'print']]
+
+    mobile_device = models.ForeignKey(MobileDevice, on_delete=models.CASCADE)
+    print = models.ForeignKey(Print, on_delete=models.CASCADE)
+    card_id = models.CharField(max_length=64, default='', blank=True)  # the phone's own id. Empty until the phone reports it.
+    # Lets the server change this card. Empty until the phone reports it, which it only does once the user allows it.
+    push_token = models.TextField(default='', blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)  # when the card last showed something new
 
 
 class OneTimeVerificationCodeManager(models.Manager):

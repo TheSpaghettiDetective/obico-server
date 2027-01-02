@@ -8,6 +8,7 @@ import requests
 from rest_framework.serializers import ValidationError
 
 from lib import syndicate
+from lib.url_signing import new_signed_url
 
 from notifications.plugin import (
     BaseNotificationPlugin,
@@ -171,18 +172,19 @@ class TelegramNotificationPlugin(BaseNotificationPlugin):
 
     def inline_buttons(self, context: FailureAlertContext, buttons=['more_info']):
         print_id = context.print.id
+        resume_link = new_signed_url(syndicate.build_full_url_for_syndicate(f'/prints/{print_id}/resume/', context.user.syndicate_name))
         links = {
             'cancel': {
                 'text': 'Yes it failed. Cancel the print!',
-                'url': syndicate.build_full_url_for_syndicate(f'/prints/{print_id}/cancel/', context.user.syndicate_name)
+                'url': new_signed_url(syndicate.build_full_url_for_syndicate(f'/prints/{print_id}/cancel/', context.user.syndicate_name))
             },
             'resume': {
                 'text': 'It is a false alarm. Resume the print!',
-                'url': syndicate.build_full_url_for_syndicate(f'/prints/{print_id}/resume/', context.user.syndicate_name)
+                'url': resume_link
             },
             'do_not_ask': {
                 'text': 'Resume the print, and don\'t alert me for the rest of this print.',
-                'url': syndicate.build_full_url_for_syndicate(f'/prints/{print_id}/resume/?mute_alert=true', context.user.syndicate_name)
+                'url': f'{resume_link}&mute_alert=true'
             },
             'more_info': {
                 'text': 'Go to the Obico app to take a closer look.',

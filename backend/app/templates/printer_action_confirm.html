@@ -1,0 +1,29 @@
+{% extends "non_vue_layout.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-sm-11 col-md-10 col-lg-8 printer-acted">
+      <br /><br /><br />
+      <p>
+        {% if action == 'cancel' %}
+        {% blocktrans trimmed with filename=print.filename printer_name=print.printer.name %}Cancel the print "{{ filename }}" on {{ printer_name }}?{% endblocktrans %}
+        {% else %}
+        {% blocktrans trimmed with filename=print.filename printer_name=print.printer.name %}Resume the print "{{ filename }}" on {{ printer_name }}?{% endblocktrans %}
+        {% endif %}
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        {% if action == 'cancel' %}
+        <button class="btn btn-danger" type="submit">{% trans "Cancel the print" %}</button>
+        {% else %}
+        <button class="btn btn-primary" type="submit">{% trans "Resume the print" %}</button>
+        {% endif %}
+        <a class="btn btn-secondary" href="/printers/" role="button">{% trans "Go to webcam view" %}</a>
+      </form>
+      <br /><br /><br />
+    </div>
+  </div>
+</div>
+{% endblock content %}

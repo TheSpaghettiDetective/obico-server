@@ -834,6 +834,28 @@ msgstr ""
 msgid "Go to webcam view"
 msgstr "Ir para a visualização da webcam"
 
+#: app/templates/printer_action_confirm.html:12
+#, python-format
+msgid "Cancel the print \"%(filename)s\" on %(printer_name)s?"
+msgstr "Cancelar a impressão \"%(filename)s\" em %(printer_name)s?"
+
+#: app/templates/printer_action_confirm.html:14
+#, python-format
+msgid "Resume the print \"%(filename)s\" on %(printer_name)s?"
+msgstr "Retomar a impressão \"%(filename)s\" em %(printer_name)s?"
+
+#: app/templates/printer_action_confirm.html:20
+msgid "Cancel the print"
+msgstr "Cancelar a impressão"
+
+#: app/templates/printer_action_confirm.html:22
+msgid "Resume the print"
+msgstr "Retomar a impressão"
+
+#: app/views/web_views.py
+msgid "Slack was not connected, because this was not started from your account in the last hour. To connect Slack, click \"Add to Slack\" below."
+msgstr "O Slack não foi conectado porque o processo não foi iniciado pela sua conta na última hora. Para conectar o Slack, clique em \"Add to Slack\" abaixo."
+
 #: app/templates/socialaccount/authentication_error.html:5
 #: app/templates/socialaccount/authentication_error.html:9
 msgid "Social Network Login Failure"

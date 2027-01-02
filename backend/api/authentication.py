@@ -1,12 +1,13 @@
 from rest_framework.authentication import SessionAuthentication, BasicAuthentication
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.authentication import TokenAuthentication
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from channels.auth import AuthMiddlewareStack
 from oauth2_provider.contrib.rest_framework import OAuth2Authentication
 from oauth2_provider.contrib.rest_framework.permissions import TokenHasReadWriteScope
 
 from app.models import Printer
+from lib.cross_site import is_from_another_site, is_from_browser
 
 
 class PrinterAuthentication(TokenAuthentication):
@@ -24,9 +25,20 @@ def TokenAuthMiddlewareStack(inner): return AuthMiddlewareStack(inner)
 
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
+    """The session cookie, without Django's CSRF token, which the mobile app does not send.
+
+    Requests that another website made a signed-in person's browser send are refused instead."""
 
     def enforce_csrf(self, request):
-        return  # To not perform the csrf check previously happening
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            # An action that does the same for GET as for POST changes something. GET is there
+            # for the mobile app; our pages POST.
+            actions = getattr(request.parser_context.get('view'), 'action_map', None) or {}
+            refused = 'post' in actions and actions.get('get') == actions['post'] and is_from_browser(request)
+        else:
+            refused = is_from_another_site(request)
+        if refused:
+            raise PermissionDenied('This request did not come from a page on this server.')
 
 
 class ScopedOAuth2Authentication(OAuth2Authentication):

@@ -828,6 +828,28 @@ msgstr ""
 msgid "Go to webcam view"
 msgstr "Go to webcam view"
 
+#: app/templates/printer_action_confirm.html:12
+#, python-format
+msgid "Cancel the print \"%(filename)s\" on %(printer_name)s?"
+msgstr ""
+
+#: app/templates/printer_action_confirm.html:14
+#, python-format
+msgid "Resume the print \"%(filename)s\" on %(printer_name)s?"
+msgstr ""
+
+#: app/templates/printer_action_confirm.html:20
+msgid "Cancel the print"
+msgstr ""
+
+#: app/templates/printer_action_confirm.html:22
+msgid "Resume the print"
+msgstr ""
+
+#: app/views/web_views.py
+msgid "Slack was not connected, because this was not started from your account in the last hour. To connect Slack, click \"Add to Slack\" below."
+msgstr ""
+
 #: app/templates/socialaccount/authentication_error.html:5
 #: app/templates/socialaccount/authentication_error.html:9
 msgid "Social Network Login Failure"

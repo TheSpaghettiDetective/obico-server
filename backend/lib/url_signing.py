@@ -38,6 +38,14 @@ def new_signed_url(url_str: str) -> str:
     return urlunparse(signed_url)
 
 
+def has_valid_digest(url_str: str) -> bool:
+    """True if new_signed_url() made this URL, whatever other query parameters it has."""
+    try:
+        return HmacSignedUrl(url_str).is_authorized()
+    except ValueError:  # no digest
+        return False
+
+
 def is_media_url(url_str: str) -> bool:
     """
     True if the URL's path is a /media/ link to a file inside MEDIA_ROOT, i.e. one

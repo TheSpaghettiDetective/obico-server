@@ -12,6 +12,7 @@ from django.core.mail import EmailMessage
 from allauth.account.models import EmailAddress
 
 from lib import syndicate
+from lib.url_signing import new_signed_url
 from notifications.handlers import handler
 from notifications.plugin import (
     BaseNotificationPlugin,
@@ -90,8 +91,8 @@ class EmailNotificationPlugin(BaseNotificationPlugin):
             print_paused=context.print_paused,
             is_warning=context.is_warning,
             view_link=syndicate.build_full_url_for_syndicate('/printers/', context.user.syndicate_name),
-            cancel_link=syndicate.build_full_url_for_syndicate('/prints/{}/cancel/'.format(context.print.id), context.user.syndicate_name),
-            resume_link=syndicate.build_full_url_for_syndicate('/prints/{}/resume/'.format(context.print.id), context.user.syndicate_name),
+            cancel_link=new_signed_url(syndicate.build_full_url_for_syndicate('/prints/{}/cancel/'.format(context.print.id), context.user.syndicate_name)),
+            resume_link=new_signed_url(syndicate.build_full_url_for_syndicate('/prints/{}/resume/'.format(context.print.id), context.user.syndicate_name)),
         )
 
         subject = 'Your print {} on {} {}.'.format(

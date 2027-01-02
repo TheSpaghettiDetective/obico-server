@@ -2,6 +2,7 @@ import mimetypes
 import os
 from binascii import hexlify
 import re
+from urllib.parse import urlencode
 from wsgiref.util import FileWrapper
 
 from django.shortcuts import render, redirect
@@ -11,6 +12,7 @@ from django.http import HttpResponse, JsonResponse, HttpResponseForbidden, Strea
 from django.contrib import messages
 from django.urls import reverse
 from django.conf import settings
+from django.core import signing
 from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.utils import timezone
@@ -23,7 +25,8 @@ import json
 from django.utils.translation import gettext_lazy as _
 from allauth.account.views import LoginView, SignupView, PasswordResetView
 
-from lib.url_signing import HmacSignedUrl
+from lib.cross_site import is_from_browser
+from lib.url_signing import HmacSignedUrl, has_valid_digest
 from lib.view_helpers import get_print_or_404, get_printer_or_404, get_paginator, get_template_path
 from app.models import (User, Printer, SharedResource, GCodeFile, NotificationSetting)
 from app.forms import SocialAccountAwareLoginForm
@@ -101,11 +104,26 @@ def edit_printer(request, pk, template_dir=None):
 # TODO: Deprecated in favor the REST API call. Remove when calls from the Mobile app is all gone.
 @login_required
 def delete_printer(request, pk=None):
+    if request.method != 'POST' and is_from_browser(request):
+        # Only mobile apps older than May 2022 still open this address. In a browser,
+        # another website may have opened it.
+        return redirect('/printers/')
+
     printer = get_printer_or_404(pk, request, with_archived=True)
     printer.delete()
     messages.success(request, f'{printer.name} has been deleted!')
 
     return redirect('/printers/')
+
+
+def must_confirm(request):
+    """
+    Whether to ask before doing what a link to cancel or resume a print says, because another
+    website may have opened the link in a signed-in person's browser. The links in our failure
+    alerts are signed, so they work in one click. The confirmation page POSTs, which Django's
+    CSRF check covers.
+    """
+    return request.method != 'POST' and is_from_browser(request) and not has_valid_digest(request.get_full_path())
 
 
 @login_required
@@ -114,6 +132,8 @@ def cancel_print(request, pk):
 
     if _print.id != _print.printer.current_print_id:
         succeeded = False
+    elif must_confirm(request):
+        return render(request, 'printer_action_confirm.html', {'print': _print, 'action': 'cancel'})
     else:
         succeeded = _print.printer.cancel_print(initiator='web')
 
@@ -126,6 +146,8 @@ def resume_print(request, pk):
 
     if _print.id != _print.printer.current_print_id:
         succeeded = False
+    elif must_confirm(request):
+        return render(request, 'printer_action_confirm.html', {'print': _print, 'action': 'resume'})
     else:
         succeeded = _print.printer.resume_print(mute_alert=request.GET.get('mute_alert', False), initiator='web')
 
@@ -155,10 +177,38 @@ def user_preferences(request, route=None, template_dir=None):
     return render(request, get_template_path('user_preferences', template_dir))
 
 
-# Slack setup callback
+# Slack setup
+
+SLACK_STATE_SALT = 'slack-oauth-state'
+SLACK_STATE_MAX_AGE = 60 * 60  # seconds
+
+
+@login_required
+def slack_oauth_start(request):
+    """Sends the person to Slack to add Obico to their workspace. Slack hands 'state' back to
+    slack_oauth_callback, which shows that the person there is the one who started here."""
+    from notifications.plugins.slack import slack_client_id
+    return redirect('https://slack.com/oauth/v2/authorize?' + urlencode({
+        'client_id': slack_client_id(),
+        'scope': 'channels:read,chat:write,groups:read',
+        'redirect_uri': request.build_absolute_uri('/slack_oauth_callback/'),
+        'state': signing.dumps(request.user.id, salt=SLACK_STATE_SALT),
+    }))
+
+
 @login_required
 def slack_oauth_callback(request):
     from notifications.plugins.slack import slack_client_id
+    try:
+        started_by = signing.loads(request.GET.get('state', ''), salt=SLACK_STATE_SALT, max_age=SLACK_STATE_MAX_AGE)
+    except signing.BadSignature:  # also raised when the state is too old
+        started_by = None
+    if started_by != request.user.id:
+        # Without this, a link someone prepared would send this person's alerts, with
+        # pictures of their printer, to the Slack workspace of whoever prepared it.
+        messages.error(request, _('Slack was not connected, because this was not started from your account in the last hour. To connect Slack, click "Add to Slack" below.'))
+        return redirect('/user_preferences/notification_slack/')
+
     code = request.GET['code']
     r = requests.post(
         url='https://slack.com/api/oauth.v2.access',

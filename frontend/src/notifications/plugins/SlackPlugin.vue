@@ -30,9 +30,7 @@
       </div>
       <div v-else>
         <p class="lead">{{ $t('Click the button below to add the {brandName} Slack App into your workspace',{brandName:$syndicateText.brandName}) }}:</p>
-        <a
-          :href="`https://slack.com/oauth/v2/authorize?client_id=${slackClientId}&scope=channels:read,chat:write,groups:read&redirect_uri=${redirectUri}`"
-        >
+        <a href="/slack_oauth_start/">
           <img
             alt="Add to Slack"
             height="40"
@@ -119,12 +117,6 @@ export default {
   computed: {
     setupCompleted() {
       return !!this.notificationChannel.channelInfo?.config?.access_token
-    },
-    slackClientId() {
-      return this.notificationChannel.pluginInfo?.env_vars.SLACK_CLIENT_ID.value
-    },
-    redirectUri() {
-      return `${window.location.origin}/slack_oauth_callback/`
     },
   },
 

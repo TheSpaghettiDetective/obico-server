@@ -147,7 +147,7 @@ class PrinterViewSet(
         printer.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    # TODO: Remove the "GET" method after old mobile app versions have faded
+    # The mobile app sends these as GET. A browser may only POST them: see CsrfExemptSessionAuthentication.
 
     @action(detail=True, methods=['post', 'get'])
     def cancel_print(self, request, pk=None):

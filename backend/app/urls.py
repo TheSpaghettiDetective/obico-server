@@ -26,7 +26,7 @@ urlpatterns = [
     re_path('^user_preferences/(?P<route>([^/]+/)*)$', web_views.user_preferences),
     path('unsubscribe_email/', web_views.unsubscribe_email),
 
-    # TODO: Delete both after making sure it's no longer used from mobile app
+    # The links in failure alerts
     path('prints/<int:pk>/cancel/', web_views.cancel_print),
     path('prints/<int:pk>/resume/', web_views.resume_print),
     path('prints/', RedirectView.as_view(url='/print_history/', permanent=True)),
@@ -41,6 +41,7 @@ urlpatterns = [
     re_path('^g_code_files/', web_views.g_code_files),
     path('hc/', web_views.health_check,),
     path('publictimelapses/', RedirectView.as_view(url='/ent_pub/publictimelapses/', permanent=True), name='publictimelapse_list'),
+    path('slack_oauth_start/', web_views.slack_oauth_start, name='slack_oauth_start'),
     path('slack_oauth_callback/', web_views.slack_oauth_callback, name='slack_oauth_callback'),
     path('printer_events/', web_views.printer_events),
     path('first_layer_inspection_images/', web_views.first_layer_inspection_images),

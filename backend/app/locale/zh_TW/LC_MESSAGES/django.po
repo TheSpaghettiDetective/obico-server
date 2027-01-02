@@ -815,6 +815,28 @@ msgstr ""
 msgid "Go to webcam view"
 msgstr "前往網路攝影機視圖"
 
+#: app/templates/printer_action_confirm.html:12
+#, python-format
+msgid "Cancel the print \"%(filename)s\" on %(printer_name)s?"
+msgstr "要取消 %(printer_name)s 上的列印「%(filename)s」嗎？"
+
+#: app/templates/printer_action_confirm.html:14
+#, python-format
+msgid "Resume the print \"%(filename)s\" on %(printer_name)s?"
+msgstr "要繼續 %(printer_name)s 上的列印「%(filename)s」嗎？"
+
+#: app/templates/printer_action_confirm.html:20
+msgid "Cancel the print"
+msgstr "取消列印"
+
+#: app/templates/printer_action_confirm.html:22
+msgid "Resume the print"
+msgstr "繼續列印"
+
+#: app/views/web_views.py
+msgid "Slack was not connected, because this was not started from your account in the last hour. To connect Slack, click \"Add to Slack\" below."
+msgstr "Slack 未連接，因為此操作不是在過去一小時內從您的帳戶發起的。要連接 Slack，請點擊下方的「Add to Slack」。"
+
 #: app/templates/socialaccount/authentication_error.html:5
 #: app/templates/socialaccount/authentication_error.html:9
 msgid "Social Network Login Failure"

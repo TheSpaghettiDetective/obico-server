@@ -89,7 +89,6 @@
 
             <!-- File details -->
             <g-code-details :file="gcode" :show-print-stats="true" :compact-view="false" />
-            <jusprin-feedback v-if="isCloud" class="card-container jusprin-feedback" :g-code-file-id="gcode.id" />
             <!-- Available printers -->
             <available-printers
               v-if="!isDeleted"
@@ -151,7 +150,6 @@ import {
 import PrintHistoryItem from '@src/components/prints/PrintHistoryItem.vue'
 import CascadedDropdown from '@src/components/CascadedDropdown'
 import GCodeDetails from '@src/components/GCodeDetails.vue'
-import JusprinFeedback from '@src/components/g-codes/JusprinFeedback.vue'
 
 export default {
   name: 'GCodeFilePage',
@@ -164,7 +162,6 @@ export default {
     PrintHistoryItem,
     CascadedDropdown,
     GCodeDetails,
-    JusprinFeedback,
   },
 
   props: {
@@ -407,8 +404,7 @@ export default {
 .warning-block
   margin-bottom: var(--gap-between-blocks)
 
-.available-printers,
-.jusprin-feedback
+.available-printers
   margin-top: var(--gap-between-blocks)
   &.full-width
     margin-top: 15px

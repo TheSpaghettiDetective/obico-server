@@ -238,6 +238,17 @@ def print_status_mobile_push_get(print_id, mobile_platform):
     return REDIS.get(f'{print_key_prefix(print_id)}:psmp:{mobile_platform}')
 
 
+def print_status_mobile_push_clear(print_id, mobile_platform):
+    REDIS.delete(f'{print_key_prefix(print_id)}:psmp:{mobile_platform}')
+
+
+def print_card_push_set(print_id, state_text, ex):
+    REDIS.set(f'{print_key_prefix(print_id)}:card_push', state_text, ex=ex)
+
+def print_card_push_get(print_id):
+    return REDIS.get(f'{print_key_prefix(print_id)}:card_push')
+
+
 def disco_update_raw_device_info(
     client_ip: str,
     device_id: str,

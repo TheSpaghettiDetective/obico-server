@@ -282,6 +282,13 @@ class MobileDeviceSerializer(serializers.ModelSerializer):
         read_only_fields = ('user', 'deactivated_at')
 
 
+class PrintCardSerializer(serializers.Serializer):
+    device_token = serializers.CharField()
+    print_id = serializers.IntegerField()
+    card_id = serializers.CharField(max_length=64)
+    push_token = serializers.CharField()
+
+
 class OneTimeVerificationCodeSerializer(serializers.ModelSerializer):
     printer = PrinterSerializer(many=False, read_only=True)
 

@@ -609,5 +609,8 @@
   "Choose a Filament": "Choose a Filament",
   "Choose a Print Process": "Choose a Print Process",
   "Remove this passkey?": "Remove this passkey?",
-  "You won't be able to sign in with it anymore.": "You won't be able to sign in with it anymore."
+  "You won't be able to sign in with it anymore.": "You won't be able to sign in with it anymore.",
+  "Redeem Your Obico Pro Plan": "Redeem Your Obico Pro Plan",
+  "Your Obico Pro plan is now active until {date}.": "Your Obico Pro plan is now active until {{date}}.",
+  "This code is not valid or has already been used. Please check it and try again.": "This code is not valid or has already been used. Please check it and try again."
 }

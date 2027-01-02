@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Sleva na plán. Když uplatníte svůj plán, budete požádáni o zadání kreditní karty, abychom vám mohli poskytnout exkluzivní 20% slevu při obnovení vašeho plánu.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Pokud chcete sledovat svou webkameru pomocí {localizedDom} a získat více AI Detection Hours, aby Obi mohl sledovat vaše výtisky za vás, můžete upgradovat na plán {planName}.",
   "Remove this passkey?": "Odebrat tento přístupový klíč?",
-  "You won't be able to sign in with it anymore.": "Už se s ním nebudete moci přihlásit."
+  "You won't be able to sign in with it anymore.": "Už se s ním nebudete moci přihlásit.",
+  "Redeem Your Obico Pro Plan": "Uplatněte svůj tarif Obico Pro",
+  "Your Obico Pro plan is now active until {date}.": "Váš tarif Obico Pro je nyní aktivní do {{date}}.",
+  "This code is not valid or has already been used. Please check it and try again.": "Tento kód není platný nebo již byl použit. Zkontrolujte ho a zkuste to znovu."
 }

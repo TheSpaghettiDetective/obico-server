@@ -611,5 +611,8 @@
   "Plan discount. When you redeem your plan, you'll be asked to enter your credit card so we can give you the exclusive 20% discount when your plan renews.": "Скидка на план. При активации плана вас попросят ввести кредитную карту, чтобы мы могли предоставить вам эксклюзивную скидку 20% при продлении плана.",
   "If you want to watch your webcam with the {localizedDom} and get more AI Detection Hours so that Obi can watch your prints for you, you can upgrade to the {planName} plan.": "Если вы хотите наблюдать за веб-камерой с помощью {localizedDom} и получить больше AI Detection Hours, чтобы Obi мог следить за вашими распечатками, вы можете перейти на план {planName}.",
   "Remove this passkey?": "Удалить этот ключ доступа?",
-  "You won't be able to sign in with it anymore.": "Вы больше не сможете входить с его помощью."
+  "You won't be able to sign in with it anymore.": "Вы больше не сможете входить с его помощью.",
+  "Redeem Your Obico Pro Plan": "Активируйте свой план Obico Pro",
+  "Your Obico Pro plan is now active until {date}.": "Ваш план Obico Pro активен до {{date}}.",
+  "This code is not valid or has already been used. Please check it and try again.": "Этот код недействителен или уже использован. Проверьте его и попробуйте ещё раз."
 }
